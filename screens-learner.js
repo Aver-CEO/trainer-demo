@@ -108,9 +108,9 @@
     var t = d.tech, many = d.sizes.length > 1;
     function cells(f) { return d.sizes.map(function (z) { return '<td>' + f(d.recipe[z]) + '</td>'; }).join(''); }
     return '<div class="tech"><table class="recipe"><caption class="sr">Состав</caption>' +
-      '<thead><tr><th scope="col">Состав</th>' + d.sizes.map(function (z) { return '<th scope="col">' + z + (many ? '' : ' мл') + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      t.rows.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + '</th>' + cells(function (x) { return x[r[1]] + ' ' + r[2]; }) + '</tr>'; }).join('') +
-      '<tr class="sum"><th scope="row">Итого' + (t.totalNote ? ' ' + t.totalNote : '') + '</th>' + cells(function (x) { return x.total + ' мл'; }) + '</tr></tbody></table>' +
+      '<thead><tr><th scope="col">' + (many ? 'Объём, мл' : 'Состав') + '</th>' + d.sizes.map(function (z) { return '<th scope="col">' + z + (many ? '' : ' мл') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      t.rows.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + '</th>' + cells(function (x) { return x[r[1]] + (many && r[2] === 'мл' ? '' : ' ' + r[2]); }) + '</tr>'; }).join('') +
+      '<tr class="sum"><th scope="row">Итого' + (t.totalNote ? ' ' + t.totalNote : '') + '</th>' + cells(function (x) { return x.total + (many ? '' : ' мл'); }) + '</tr></tbody></table>' +
       '<h2>Порядок</h2><ol class="steps">' + t.order.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
       '<dl><dt>Температура</dt><dd>' + esc(t.heat) + '</dd><dt>Посуда</dt><dd>' + esc(t.dish) + '</dd><dt>Что сказать гостю</dt><dd>«' + esc(t.say) + '»</dd></dl>' +
       '<h2>Частые ошибки</h2><ul class="errors">' + t.errors.map(function (e) { return '<li><b>' + esc(e[0]) + '</b><span>' + esc(e[1]) + '</span></li>'; }).join('') + '</ul>' +

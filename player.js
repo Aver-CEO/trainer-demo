@@ -23,12 +23,12 @@
     var steps = drink.steps, N = steps.length, size = drink.size, sizeNow = size, dead = false;
     var pos = 0, goal = 0, playing = false, whole = false, parts = false, partsK = 0, from = null, blend = 1, raf = 0, last = 0, dirty = true, shown = -1, ended = false, idle = !o.step; // idle: до первого нажатия показан готовый напиток
     box.innerHTML =
-      '<div class="pl-stage" style="background:' + drink.scene.color + ';color:' + drink.scene.ink + '">' +
+      '<div class="pl-stage' + (drink.sizes.length > 1 ? ' many' : '') + '" style="background:' + drink.scene.color + ';color:' + drink.scene.ink + '">' +
         '<canvas aria-hidden="true"></canvas>' +
-        (drink.sizes.length > 1 ? '<div class="sizes" role="group" aria-label="Объём">' + drink.sizes.map(function (z) { return '<button type="button" data-size="' + z + '">' + z + '</button>'; }).join('') + '</div>' : '') +
         '<p class="pl-hint" hidden>' + window.VENUE.drinks.partsHint + '</p>' +
       '</div>' +
       '<div class="pl-panel">' +
+        (drink.sizes.length > 1 ? '<div class="sizes" role="group" aria-label="Объём">' + drink.sizes.map(function (z) { return '<button type="button" data-size="' + z + '">' + z + ' мл</button>'; }).join('') + '</div>' : '') +
         '<div class="pl-bar" aria-hidden="true">' + steps.map(function () { return '<i><b></b></i>'; }).join('') + '</div>' +
         '<div class="pl-head"><div class="pl-text"><h2></h2><p></p></div><p class="pl-num"><b></b> <span></span><small></small></p></div>' +
         '<div class="pl-ctl"><button type="button" class="btn" data-do="prev">Назад</button><button type="button" class="btn sq" data-do="play"></button><button type="button" class="btn main" data-do="next">Дальше</button></div>' +

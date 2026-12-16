@@ -24,6 +24,7 @@
   function dark() { var t = S.data.theme; return t === 'dark' || (t === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches); }
   function paint() {
     var b = brand(), d = dark(), bg = d ? '#0B2523' : CREAM, card = d ? '#12322F' : '#F8EBD3', c = b.color, on = inkOn(c), v;
+    if (lum(c) > 0.86) c = mix(c, '#F3DFB8', 0.5); // чисто белого фона в приложении нет
     if (contrast(on, c) < 4.5) { c = toward(c, on === INK ? '#FFF3DC' : '#14100B', on, 4.5); }
     if (d && contrast(c, bg) < 1.25) c = mix(c, CREAM, 0.1);
     if (contrast(on, c) < 4.5) on = inkOn(c);
@@ -85,6 +86,8 @@
     var path = here(), role = S.data.role, hit = null, r, i, y = window.scrollY, fid = document.activeElement && document.activeElement.id, h;
     cleanup.splice(0).forEach(function (f) { f(); }); clearInterval(timer);
     if (!role && path !== '/start') return go('/start', true);
+    r = S.data.me.exam.run; // время экзамена могло выйти, пока приложение было закрыто
+    if (r && Date.now() >= r.end) { L.examFinish(S.data.me); S.save(); if (role === 'learner' && path.indexOf('/exam') === 0) return go('/exam/result/' + S.data.me.exam.attempts.length, true); }
     for (i = 0; i < routes.length && !hit; i++) { r = routes[i]; if (r.re.test(path)) hit = { r: r, a: r.re.exec(path).slice(1).map(function (x) { return x ? decodeURIComponent(x) : undefined; }) }; }
     if (!hit || (hit.r.role && hit.r.role !== role)) return go(role ? homeOf(role) : '/start', true);
     route = path; paint(); menu();

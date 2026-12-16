@@ -1166,7 +1166,7 @@
       tube([P(b, -14, V.H + 8 + up, 0), P(b, -4.5, V.level(s.jug.milk + s.jug.foam) - 12 + up, 0)], 1.7 * cam.s, ['#7C8D8F', '#A6B5B5', '#E3EAE9', '#F6F9F8'], STEEL_LINE);
       g = ctx.createLinearGradient(o[0] - r, o[1] - r, o[0] + r, o[1] + r); g.addColorStop(0, '#F1F5F4'); g.addColorStop(0.5, '#A8B7B7'); g.addColorStop(1, '#6C7D7F');
       circle(1, g); ctx.lineWidth = 1; ctx.strokeStyle = STEEL_LINE; ctx.stroke(); circle(0.86, '#F8F9F5');
-      ctx.lineCap = 'butt'; arc(0.66, 0, 100, 0.07, '#D3DBD9'); arc(0.63, T.min - 1, T.max + 1, 0.3, '#0F5C5A');
+      ctx.lineCap = 'butt'; arc(0.66, 0, 100, 0.07, '#D9BF93'); arc(0.63, T.min - 1, T.max + 1, 0.3, '#0E3F3D');
       ctx.beginPath(); for (i = 0; i <= 100; i += 10) ray(ang(i), 0.79, 0.68);
       ctx.lineWidth = Math.max(0.8, r * 0.035); ctx.strokeStyle = '#55605E'; ctx.stroke();
       a = ang(s.jug.temp); ctx.beginPath(); ray(a, -0.18, 0.64); ctx.lineCap = 'round'; ctx.lineWidth = r * 0.085; ctx.strokeStyle = '#1E2524'; ctx.stroke();
@@ -1209,7 +1209,8 @@
       drink.parts.forEach(function (p, i) {
         var y0 = V.level(sum), y1, ym, j, y, R = [], L = [], a, e;
         sum += r[p.material]; y1 = V.level(sum); ym = (y0 + y1) / 2;
-        for (j = 0; j <= 10; j++) { y = lerp(y0, y1, j / 10); R.push(P(b, V.ri(y), y, 0)); L.push(P(b, -V.ri(y), y, 0)); }
+        for (j = 0; j <= 24; j++) { y = lerp(y0, y1, i ? j / 24 : j * j / 576); // у дна точки чаще: там скругление
+          R.push(P(b, V.ri(y), y, 0)); L.push(P(b, -V.ri(y), y, 0)); }
         ctx.beginPath(); poly(R.concat(L.reverse())); ctx.closePath(); ctx.fillStyle = fills[p.material]; ctx.fill();
         if (i) dash(b, y0, accent, k);
         a = P(b, -V.ri(ym) + 5, ym, 0); e = P(b, -V.R - 5, ym, 0);

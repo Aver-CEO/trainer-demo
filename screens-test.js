@@ -159,7 +159,7 @@
   acts.rereview = function (b) { L.startReview(me(), b.getAttribute('data-key'), b.getAttribute('data-ids').split(',')); S.save(); A.render(); };
 
   /* ---------- экзамен ---------- */
-  function over() { // время могло выйти, пока приложение было закрыто
+  function over() { // время вышло прямо на экране
     var r = me().exam.run;
     if (r && Date.now() >= r.end) { L.examFinish(me()); S.save(); return true; }
     return false;
@@ -171,7 +171,6 @@
     }).reverse().join('') + '</ul>';
   }
   A.on('/exam', 'learner', function () {
-    over();
     var p = me(), E = L.course.exam, miss = L.examMissing(p), ok = L.examPassed(p), due = L.allMistakes(p).length, h;
     h = A.hero('Экзамен', A.strip(p) + A.stripText(p)) + '<div class="wrap body">';
     if (p.exam.run) h += '<div class="box"><h2>Экзамен идёт</h2><p>Отвечено ' + (p.exam.run.ids.length - L.examSkipped(p.exam.run).length) + ' из ' + p.exam.run.ids.length + '. Осталось <b id="left"></b>.</p><a class="btn big amber" href="#/exam/run">Продолжить экзамен</a></div>';
@@ -196,7 +195,6 @@
   }
   A.on('/exam/run', 'learner', function () {
     var p = me(), r = p.exam.run, q, c, h, last;
-    if (over()) { A.go('/exam/result/' + p.exam.attempts.length, true); return false; }
     if (!r) { A.go('/exam', true); return false; }
     q = L.Q[r.ids[r.i]]; last = r.i === r.ids.length - 1;
     c = control(q, r.seed, r.answers[q.id], function (v) { r.answers[q.id] = v; p.seenAt = Date.now(); S.save(); state(); });
