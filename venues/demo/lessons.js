@@ -76,3 +76,28 @@ VENUE.lessons = [
     quiz: ['c6', 'c7', 'c8', 'c9', 'c10', 's5', 's6', 's9']
   }
 ];
+
+/* Рисунки к урокам: плоские, одного набора цветов. Ключ - урок или вид шага. */
+VENUE.lessons.art = (function () {
+  var C = '#F0DDBD', D = '#0E3F3D', A = '#F6B765', K = '#1F1A14', B = '#7B3A2A';
+  function s(x) { return '<svg viewBox="0 0 160 140" aria-hidden="true">' + x + '</svg>'; }
+  function p(d, f) { return '<path d="' + d + '" fill="' + f + '"/>'; }
+  function l(d, c, w) { return '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '"/>'; }
+  return {
+    // фартук на крючке
+    first: s(p('M30 12h100v8H30z', B) + l('M80 20v10', K, 5) + l('M62 54c0-32 36-32 36 0', A, 5) + p('M60 50h40v24h16l6 56H38l6-56h16z', D) + p('M58 90h44v24H58z', C) + l('M44 78l-18 10M116 78l18 10', A, 5)),
+    // гость и бариста говорят, рядом чашка
+    service: s(p('M12 10h78v42H44L30 66V52H12z', C) + p('M24 22h50v5H24zM24 33h34v5H24z', K) + p('M84 58h64v36h-10v13l-14-13H84z', D) + p('M96 70h40v5H96zM96 80h24v5H96z', C) + p('M20 88h42l-4 30a8 8 0 0 1-8 7H32a8 8 0 0 1-8-7z', A) + l('M60 95h6a7 7 0 0 1 0 14h-8', A, 5)),
+    // касса и чек
+    cash: s(p('M56 8h48v58H56z', C) + p('M64 18h32v4H64zM64 28h32v4H64zM64 38h20v4H64z', K) + p('M22 56h116l8 36H14z', D) + p('M14 92h132v34H14z', B) + p('M66 104h28v8H66z', A) + p('M34 66h14v7H34zM54 66h14v7H54zM34 78h14v7H34zM54 78h14v7H54zM92 66h34v19H92z', A)),
+    // распылитель и тряпка
+    clean: s(p('M62 46h28l8 20v60H54V66z', D) + p('M58 24h40v14h-8v8H64v-8h-6z', A) + l('M60 34l-16 10', A, 6) + p('M54 80h44v24H54z', C) + p('M100 96l40-8 10 38h-52z', C) + l('M110 104l30-5M112 115l30-3', B, 3) + p('M18 22h8v5h-8zM30 14h8v5h-8zM30 30h8v5h-8z', C)),
+    // опрокинутая чашка
+    cases: s(p('M12 116c20-14 54-8 78-8 24 0 42-2 58 8 6 12-128 14-136 0z', B) + '<g transform="rotate(-78 88 78)">' + p('M60 52h56l-6 42a12 12 0 0 1-12 10H78a12 12 0 0 1-12-10z', C) + l('M114 62h8a10 10 0 0 1 0 20h-10', C, 7) + '</g>' + p('M34 14h9v38h-9zM34 58h9v9h-9z', D)),
+    // карточки, которые возвращаются
+    review: s('<g transform="rotate(-9 60 70)">' + p('M26 30h68v84H26z', B) + '</g>' + p('M44 26h74v92H44z', C) + p('M56 40h50v6H56zM56 52h36v6H56z', K) + l('M96 98a16 16 0 1 1-2-20', D, 6) + p('M100 68v18H82z', D)),
+    // лист с вопросами и часы
+    exam: s(p('M28 12h78v116H28z', C) + p('M42 30h10v10H42zM42 54h10v10H42zM42 78h10v10H42z', D) + p('M60 32h34v6H60zM60 56h34v6H60zM60 80h20v6H60z', K) + '<circle cx="112" cy="94" r="31" fill="' + D + '"/><circle cx="112" cy="94" r="23" fill="' + A + '"/>' + l('M112 78v17l11 7', K, 5))
+  };
+})();
+VENUE.lessons.forEach(function (l) { l.art = VENUE.lessons.art[l.id]; });

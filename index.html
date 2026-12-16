@@ -3,91 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Капучино по шагам · демо для кофейни</title>
-<meta name="description" content="Интерактивная карточка напитка: 3 размера, 5 шагов, граммовки и режим «Налей сам».">
+<title>Обучение сотрудников кофейни</title>
+<meta name="description" content="Программа на пять дней: уроки, техкарты, проверка наставником и экзамен. Демо-версия.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#E6EBEA">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230F5C5A'/%3E%3Cpath d='M6 10h16l-2 9.500a4.500 4.500 0 0 1-4.500 3.500h-3A4.500 4.500 0 0 1 8 19.500z' fill='%23E6EBEA'/%3E%3Cpath d='M21.500 13h1.500a2.700 2.700 0 0 1 0 5.400h-2.500' fill='none' stroke='%23E6EBEA' stroke-width='2'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0E3F3D">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-
-<main class="home" id="home">
-  <p class="brand"><span class="logo" data-logo></span><span data-venue>Ваша кофейня</span></p>
-  <div class="slot" id="slot"></div>
-  <div class="home-text">
-    <h1 id="lead">Новичок смотрит, как готовится напиток, и запоминает порядок и граммовки.</h1>
-    <p id="note">Нажми на карточку. Потом попробуй налить на глаз.</p>
-  </div>
-  <p class="demo"><a data-demo href="https://t.me/avmapa" target="_blank" rel="noopener">Демо-версия · aver.</a></p>
+<a class="skip" href="#main" onclick="document.getElementById('main').focus();return false">К содержанию</a>
+<nav id="nav" aria-label="Разделы" hidden></nav>
+<main id="main" tabindex="-1">
+  <div class="start-in"><h1>Обучение новых сотрудников</h1><p>Пять дней: уроки, техкарты, проверка наставником и экзамен.</p></div>
+  <noscript><p class="note">Приложению нужен JavaScript. Включи его в браузере и обнови страницу.</p></noscript>
 </main>
 
-<!-- Один элемент: в меню это карточка, после нажатия он растёт до экрана. Canvas внутри тот же самый. -->
-<section class="sheet" id="sheet" aria-label="Капучино">
-  <button class="card" id="card" type="button">
-    <span class="card-name" data-drink>Капучино</span>
-    <span class="card-meta" id="cardMeta">3 размера, 5 шагов</span>
-    <span class="card-open" id="cardOpen">Смотреть, как готовить</span>
-  </button>
-
-  <div class="ui" id="ui">
-    <header class="top">
-      <button class="icon" id="close" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
-      <h2 class="top-name" data-drink>Капучино</h2>
-      <div class="sizes" id="sizes" role="group" aria-label="Размер, мл"></div>
-    </header>
-
-    <div class="stage" id="stage"></div>
-
-    <div class="panel" id="panel">
-      <nav class="steps" id="steps" aria-label="Шаги"></nav>
-
-      <div class="now" id="now">
-        <div class="now-text">
-          <h3 id="title"></h3>
-          <p id="text"></p>
-        </div>
-        <p class="count" id="count"><span id="num">0</span><span class="unit" id="unit">мл</span><span class="count-label" id="countLabel"></span></p>
-      </div>
-
-      <dl class="sum" id="sum" hidden></dl>
-      <dl class="sum result" id="result" hidden></dl>
-
-      <div class="row main" id="rowPlay">
-        <button class="btn" id="prev" type="button">Назад</button>
-        <button class="btn square" id="pause" type="button" aria-label="Пауза"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5v14M16 5v14"/><path class="i-play" d="M8 5l11 7-11 7z"/></svg></button>
-        <button class="btn primary" id="next" type="button">Дальше</button>
-      </div>
-      <div class="row main" id="rowEnd" hidden>
-        <button class="btn" id="again" type="button">Посмотреть ещё раз</button>
-        <button class="btn primary" id="free" type="button">Налей сам</button>
-      </div>
-      <div class="row main" id="rowFree" hidden>
-        <button class="btn" id="freeNext" type="button" disabled></button>
-        <button class="btn primary hold" id="hold" type="button"></button>
-      </div>
-      <div class="row main" id="rowResult" hidden>
-        <button class="btn" id="toShow" type="button">К рецепту</button>
-        <button class="btn primary" id="retry" type="button">Налить ещё раз</button>
-      </div>
-
-      <div class="row extra" id="rowExtra">
-        <button class="link" id="whole" type="button">Показать целиком</button>
-        <button class="link toggle" id="parts" type="button" aria-pressed="false"><span class="knob" aria-hidden="true"></span>Состав</button>
-      </div>
-
-      <footer class="foot"><span id="foot"></span><a data-demo href="https://t.me/avmapa" target="_blank" rel="noopener">Демо-версия · aver.</a></footer>
-    </div>
-  </div>
-
-  <canvas id="view" role="img" aria-label="Капучино в разрезе"></canvas>
-</section>
-
-<p class="sr" id="live" aria-live="polite"></p>
-<noscript><p class="noscript">Карточке нужен JavaScript. Включи его в браузере и обнови страницу.</p></noscript>
-
-<script src="data.js"></script>
+<!-- заведение: имя папки из venues -->
+<script src="venue.js" data-venue="demo"></script>
+<script src="storage.js"></script>
+<script src="logic.js"></script>
 <script src="engine.js"></script>
+<script src="player.js"></script>
 <script src="app.js"></script>
+<script src="screens-learner.js"></script>
+<script src="screens-test.js"></script>
+<script src="screens-lead.js"></script>
 </body>
 </html>
