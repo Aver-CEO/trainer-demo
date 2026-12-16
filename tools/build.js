@@ -86,7 +86,7 @@ const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a),
     /* ---------- страница ---------- */
     const title = 'Обучение сотрудников. ' + name, base = links.site ? links.site + '/' + folder + '/' : '';
     const write = og => {
-      let h = read('index.html').replace(/<!--[\s\S]*?-->\s*/g, '').replace(/<script src=[^>]*><\/script>\s*/g, '').replace(/<link rel="icon"[^>]*svg[^>]*>\s*/, '');
+      let h = read('index.html').replace(/<link rel="canonical"[\s\S]*?<meta name="twitter:card"[^>]*>\s*/, '').replace(/<!--[\s\S]*?-->\s*/g, '').replace(/<script src=[^>]*><\/script>\s*/g, '').replace(/<link rel="icon"[^>]*svg[^>]*>\s*/, '');
       const sub = (a, b) => { if (!h.includes(a)) throw new Error('в index.html нет ' + a); h = h.replace(a, () => b); };
       sub('<title>Обучение сотрудников кофейни</title>', '<title>' + html(title) + '</title>');
       sub('<meta name="robots" content="noindex">', '<meta name="robots" content="noindex, nofollow, noarchive">\n<meta name="referrer" content="no-referrer">\n<meta property="og:type" content="website">\n<meta property="og:locale" content="ru_RU">\n' + (base ? '<meta property="og:url" content="' + base + '">\n' : '') +
