@@ -1,16 +1,24 @@
-/* Работа без сети. Сначала берём свежий файл, без связи отдаём сохранённый. */
-var VENUE = new URL(self.location).searchParams.get('venue') || 'demo', CACHE = 'trainer-1-' + VENUE;
-var FILES = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'venue.js', 'storage.js', 'logic.js', 'engine.js', 'player.js', 'app.js', 'screens-learner.js', 'screens-test.js', 'screens-lead.js',
-  'fonts/geologica-cyrillic-wght-normal.woff2', 'fonts/geologica-latin-wght-normal.woff2', 'icons/icon.svg', 'icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png']
-  .concat(['brand', 'drinks', 'lessons', 'questions', 'course', 'team'].map(function (f) { return 'venues/' + VENUE + '/' + f + '.js'; }));
-self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); })); });
+/* Работа без сети. Сначала берём свежий файл, без связи отдаём сохранённый.
+   На одном домене может лежать несколько демо, поэтому имя кэша содержит адрес
+   папки, и каждый service worker читает и чистит только свой кэш.
+   В сборке список файлов и версию подставляет tools/build.js. */
+var VENUE = new URL(self.location).searchParams.get('venue') || 'demo';
+var BUILD = self.BUILD || {
+  version: '2',
+  files: ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'venue.js', 'storage.js', 'logic.js', 'engine.js', 'player.js', 'app.js', 'screens-learner.js', 'screens-test.js', 'screens-lead.js',
+    'fonts/geologica-cyrillic-wght-normal.woff2', 'fonts/geologica-latin-wght-normal.woff2', 'icons/icon.svg', 'icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png']
+    .concat(['brand', 'drinks', 'lessons', 'questions', 'course', 'team'].map(function (f) { return 'venues/' + VENUE + '/' + f + '.js'; }))
+};
+var FOLDER = new URL('./', self.location).pathname, MINE = 'trainer:' + FOLDER + ':', CACHE = MINE + BUILD.version;
+self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(BUILD.files); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf('trainer-') === 0 && n !== CACHE; }).map(function (n) { return caches.delete(n); })); }).then(function () { return self.clients.claim(); }));
+  e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf(MINE) === 0 && n !== CACHE; }).map(function (n) { return caches.delete(n); })); }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+  var url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.indexOf(FOLDER) !== 0) return;
   e.respondWith(fetch(e.request).then(function (r) {
     if (r.ok) { var copy = r.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); }
     return r;
-  }).catch(function () { return caches.match(e.request, { ignoreSearch: true }).then(function (r) { return r || caches.match('index.html'); }); }));
+  }).catch(function () { return caches.open(CACHE).then(function (c) { return c.match(e.request, { ignoreSearch: true }).then(function (r) { return r || c.match('index.html'); }); }); }));
 });
