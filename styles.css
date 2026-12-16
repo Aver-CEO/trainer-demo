@@ -440,6 +440,6 @@ dl.sum { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; }
   html { overflow-y: scroll; }
   .btn:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
   .nav-item:hover { color: var(--on-brand); }
-  .nav-item[aria-current]:hover { color: inherit; }
+  .nav-item[aria-current]:hover { color: var(--on-act); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
