@@ -221,7 +221,7 @@ VENUE.drinks = {
     sizes: [300], size: 300,
     scene: { color: '#E9A94F', plane: '#D8943A', ink: '#1F1A14', mark: '#1F1A14' },
     about: 'Много молока, мало пены, высокий бокал',
-    vessel: 'tall', jug: 'jug', art: 'leaf',
+    vessel: 'tall', jug: 'jug', art: 'leaf', saucer: 0.8,
     temperature: { start: 5, target: 63, min: 60, max: 65, label: '60-65 °C' },
     parts: [
       { id: 'espresso', material: 'coffee', name: 'Эспрессо' },
@@ -407,6 +407,7 @@ VENUE.drinks = {
     views: {
       brew:  { x: 4, y: 84, z: 0, zoom: 0.98, pitch: 13, cut: 0, table: 62 },
       pour:  { x: 12, y: 118, z: 0, zoom: 0.68, pitch: 13, cut: 0, table: 70 },
+      shot:  { x: 6, y: 104, z: 0, zoom: 0.82, pitch: 13, cut: 0, table: 66 },
       serve: { x: 3, y: 82, z: 4, zoom: 1.0, pitch: 17, cut: 1, table: 68 },
       parts: { x: -6, y: 66, z: 0, zoom: 0.9, pitch: 13, cut: 0, table: 62 }
     },
@@ -441,6 +442,7 @@ VENUE.drinks = {
         alt: 'Из маленького питчера на лёд медленно льётся {coffee} мл эспрессо. Он остаётся сверху и тонкими нитями опускается в молоко.',
         metric: { of: 'coffee', unit: 'мл', label: 'эспрессо в стакане' },
         actions: [
+          { do: 'view', at: [0, 0.22], to: 'shot' },
           { do: 'swap', at: [0, 0.01], jug: 'shot', fill: { coffee: 'coffee' } },
           { do: 'jug', at: [0.01, 0.22], pose: 'pour', x: -8, up: 20, z: 0, land: [-13, 2] },
           { do: 'tilt', at: [0.12, 0.26], to: 1 },
@@ -487,7 +489,7 @@ VENUE.drinks = {
     vessel: 'bowl', jug: 'jug', base: 'water', palette: 'matcha', art: 'tulip', saucer: false,
     temperature: { start: 5, target: 63, min: 60, max: 65, label: '60-65 °C' },
     parts: [
-      { id: 'matcha', material: 'coffee', name: 'Матча с водой' },
+      { id: 'matcha', material: 'coffee', name: 'Матча и вода' },
       { id: 'milk', material: 'milk', name: 'Молоко' },
       { id: 'foam', material: 'foam', name: 'Пена' }
     ],
@@ -495,10 +497,10 @@ VENUE.drinks = {
     views: {
       brew:  { x: 4, y: 58, z: 0, zoom: 1.0, pitch: 13, cut: 0, table: 68 },
       steam: { x: -2, y: 70, z: 0, zoom: 0.82, pitch: 13, cut: 0, table: 92 },
-      pour:  { x: 10, y: 78, z: 0, zoom: 0.7, pitch: 13, cut: 0, table: 70 },
+      pour:  { x: 5, y: 78, z: 0, zoom: 0.68, pitch: 13, cut: 0, table: 70 },
       top:   { x: 0, y: 52, z: 0, zoom: 1.2, pitch: 90, cut: 1, table: 64 },
       serve: { x: 0, y: 28, z: 2, zoom: 1.12, pitch: 38, cut: 1, table: 68 },
-      parts: { x: -5, y: 30, z: 0, zoom: 0.94, pitch: 13, cut: 0, table: 68 }
+      parts: { x: -16, y: 32, z: 0, zoom: 0.84, pitch: 13, cut: 0, table: 68 }
     },
     intro: { seconds: 1.3, actions: [{ do: 'view', at: [0, 1], to: 'brew' }, { do: 'empty', at: [0.15, 1] }] },
     steps: [
