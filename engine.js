@@ -316,23 +316,6 @@
     }
     // доли рецепта поверх чашки: готовый напиток в разрезе
     function partsState(size) { var s = baseState(size); s.cam = copy(data.views.parts); return s; }
-    /* «Налей сам»: кадр задают налитые объёмы и фаза струи */
-    function freeState(i, poured, flow, size) {
-      var f = drink.free[i], s = stateAt(f.step, f.at, size), r = recipe(size), k, j, ml, fall;
-      s.cup.coffee = s.cup.milk = s.cup.foam = 0; s.jug.milk = r.milk * 1.6; s.jug.foam = r.foam * 1.6; s.jug.tilt *= 0.82 + 0.18 * (flow.k || 0);
-      for (j = 0; j <= i; j++) for (k in drink.free[j].gives) {
-        ml = poured[j] / r[drink.free[j].amount] * r[drink.free[j].gives[k]];
-        s.cup[k] += ml;
-        if (k in s.jug) s.jug[k] = Math.max(0, s.jug[k] - ml);
-      }
-      s.cup.crema = smooth(0, r.coffee * 0.8, s.cup.coffee);
-      s.cup.stir = clamp(s.cup.milk / r.milk, 0, 1.4) * 0.9; s.cup.settle = flow.rest || 0; s.cup.blob = s.cup.pull = 0;
-      s.cup.slosh = flow.slosh || 0; s.cup.ripple = flow.b - flow.a > 0.5 ? 1 : 0;
-      fall = f.part === 'coffee' ? s.fallHead : s.fallJug;
-      fall.a = flow.a; fall.b = flow.b; fall.t = flow.t; fall.drop = flow.drop;
-      s.mark.a = 0;
-      return s;
-    }
 
     /* ---------- камера и проекция ----------
        Все сосуды - тела вращения в 3D, камера ортогональная. Поэтому узкий
@@ -955,7 +938,7 @@
 
     /* ---------- кадр ---------- */
     function draw(s, opt) {
-      var v = s.cam, V = vessel(drink.vessel, s.size), jb, cb, p, J = s.jug, back = clamp(-s.cup.z / 52, 0, 1), up, flat, m;
+      var v = s.cam, V = vessel(drink.vessel, s.size), jb, cb, p, J = s.jug, back = clamp(-s.cup.z / 52, 0, 1), up, flat;
       opt = opt || {};
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, Hh);
       setCam(v, s.size);
@@ -975,11 +958,6 @@
       flat = clamp(1 - (v.pitch - 14) / 10, 0, 1);
       if (s.mark.a > 0.01 && flat > 0 && !opt.parts) { dash(cb, V.level(s.mark.ml), accent, s.mark.a * flat * 0.8); tick(cb, s.mark.ml, Math.round(s.mark.ml) + ' мл', accent, s.mark.a * flat, 0); }
       if (opt.parts > 0) drawParts(s, cb, opt.parts);
-      if (opt.marks) {
-        m = opt.marks; p = P(cb, 0, V.level(m.have), 0)[1] - P(cb, 0, V.level(m.need), 0)[1]; up = Math.max(0, textSize() * 1.45 - Math.abs(p)) / 2 * (p < 0 ? -1 : 1);
-        dash(cb, V.level(m.have), data.colors.text, 1); dash(cb, V.level(m.need), accent, 1);
-        tick(cb, m.have, m.haveText, data.colors.text, 1, up); tick(cb, m.need, m.needText, accent, 1, -up);
-      }
     }
 
     function resize(w, h, ratio, top) {
@@ -988,7 +966,7 @@
       canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
     }
     return {
-      resize: resize, stateAt: stateAt, partsState: partsState, freeState: freeState, draw: draw, recipe: recipe,
+      resize: resize, stateAt: stateAt, partsState: partsState, draw: draw, recipe: recipe,
       vessel: function (size) { return vessel(drink.vessel, size); },
       render: function (step, p, size, opt) { var s = stateAt(step, p, size); draw(s, opt); return s; },
       frame: function () { return { w: VW * fit, h: VH * fit }; }
