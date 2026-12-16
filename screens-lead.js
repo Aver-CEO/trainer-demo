@@ -96,7 +96,7 @@
   A.on('/venue', 'lead', function () {
     var b = A.brand();
     return { title: 'Кофейня', cls: 'broad', html: A.hero('Кофейня', '<p class="hero-text">Поменяй название, логотип и цвет. Приложение сразу станет вашим.</p>') + '<div class="wrap body venue-grid"><div class="venue-form">' +
-      '<label class="field"><span>Название</span><input id="vname" maxlength="32" autocomplete="off" value="' + esc(S.data.brand.name || '') + '" placeholder="' + esc(V.brand.name) + '"></label>' +
+      '<label class="field"><span>Название</span><input id="vname" maxlength="45" autocomplete="off" value="' + esc(S.data.brand.name || '') + '" placeholder="' + esc(V.brand.name) + '"></label>' +
       '<fieldset class="swatches"><legend>Цвет</legend>' + V.brand.swatches.map(function (s) { return '<label><input type="radio" name="color" value="' + s[0] + '"' + (s[0].toLowerCase() === b.color.toLowerCase() ? ' checked' : '') + '><span style="background:' + s[0] + '"></span><em>' + s[1] + '</em></label>'; }).join('') + '</fieldset>' +
       '<label class="field own"><span>Свой цвет</span><input type="color" id="vcolor" value="' + b.color + '"></label>' +
       '<div class="field"><span>Логотип</span><div class="row"><label class="btn file">Загрузить картинку<input type="file" id="vlogo" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>' + (S.data.brand.logo ? '<button type="button" class="btn" data-act="nologo">Убрать логотип</button>' : '') + '</div><p class="note" id="vmsg" role="status">Картинка остаётся на этом устройстве.</p></div></div>' +

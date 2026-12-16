@@ -57,8 +57,8 @@
     if (due.length) html += '<section class="due"><div><h2>Повторение на сегодня</h2><p>' + L.plural(due.length, 'вопрос', 'вопроса', 'вопросов') + ', где была ошибка</p></div><a class="btn main" href="#/review">Повторить</a></section>';
     html += '<section><h2>День ' + day + '. ' + esc(L.days[day - 1].title) + '</h2><ol class="lines">' + L.inDay(day).map(stepRow).join('') + '</ol></section>';
     html += '<section><h2>Остальные дни</h2>' + L.days.map(function (d, i) {
-      var n = i + 1, ok = L.dayDone(p, n), st = ok ? 'пройден' : L.dayOpen(p, n) ? 'открыт' : 'откроется после дня ' + i;
-      return n === day ? '' : '<details class="day"><summary><span class="grow">День ' + n + '. ' + esc(d.title) + '</span><span class="state">' + st + '</span></summary><ol class="lines">' + L.inDay(n).map(stepRow).join('') + '</ol></details>';
+      var n = i + 1, ok = L.dayDone(p, n), wait = L.inDay(n).some(function (s) { return L.waiting(p, s); }), st = ok ? 'пройден' : wait ? 'ждёт проверки' : L.dayOpen(p, n) ? 'открыт' : 'откроется после дня ' + i;
+      return n === day ? '' : '<details class="day"' + (wait ? ' open' : '') + '><summary><span class="grow">День ' + n + '. ' + esc(d.title) + '</span><span class="state">' + st + '</span></summary><ol class="lines">' + L.inDay(n).map(stepRow).join('') + '</ol></details>';
     }).join('') + '</section>';
     if (!due.length) html += '<p class="note">' + (L.allMistakes(p).length ? 'На сегодня повторять нечего. Вопросы с ошибками вернутся в свой день.' : 'Если ошибёшься в проверке, вопрос вернётся сюда на следующий день.') + '</p>';
     return { title: 'Учёба', html: html + '</div>' };
@@ -156,7 +156,7 @@
     d = L.drinks[x.drink];
     h = A.bar('Практика', '/learn') + '<div class="wrap body"><h1>' + esc(x.task) + '</h1>';
     if (q && q.status === 'passed') h += verdict(true, 'Практика пройдена', 'Наставник отметил все пункты ' + A.ago(q.at) + '.' + (q.comment ? ' Комментарий: ' + q.comment : ''));
-    else if (q && q.status === 'ready') h += '<div class="box"><h2>Ждём наставника</h2><p>Позови его к кофемашине. Результат он отметит у себя, в разделе «Команда».</p></div>';
+    else if (q && q.status === 'ready') h += '<div class="box"><h2>Ждём наставника</h2><p>Позови его к кофемашине. Результат он отметит у себя, в разделе «Команда». Пока ждёшь, проходи следующие уроки.</p></div>';
     else if (q) h += verdict(false, 'Повтори и покажи ещё раз', (q.comment ? 'Комментарий наставника: ' + q.comment : 'Ниже отмечено, что не получилось.'));
     else h += '<p class="lead">Готовишь у настоящей кофемашины, наставник стоит рядом. Подсматривать в техкарту до показа можно.</p>';
     h += '<h2>Что проверят</h2><ol class="checks">' + x.checks.map(function (c, i) {
@@ -184,8 +184,15 @@
   });
   function themeBox(th) { return '<section><fieldset class="seg"><legend>Тема</legend>' + [['auto', 'Как в телефоне'], ['light', 'Светлая'], ['dark', 'Тёмная']].map(function (t) { return '<label><input type="radio" name="theme" value="' + t[0] + '"' + (t[0] === th ? ' checked' : '') + '><span>' + t[1] + '</span></label>'; }).join('') + '</fieldset></section>'; }
   function rolesBox(role, text) { return '<section><h2>Роль</h2><button type="button" class="btn" data-act="role" data-role="' + role + '">' + text + '</button></section>'; }
-  function resetBox() { return '<section><h2>Демо</h2><button type="button" class="btn" data-act="reset">Начать демо заново</button></section>'; }
+  function resetBox() { return '<section><h2>Демо</h2><button type="button" class="btn" data-act="reset">Начать демо заново</button><h3>Показать с этого места</h3><div class="row">' + window.Demo.places.map(function (x) { return '<button type="button" class="btn" data-act="show" data-id="' + x.id + '">' + x.title + '</button>'; }).join('') + '</div><p class="note">Подставит пример прогресса. Название, цвет и логотип останутся.</p></section>'; }
   document.addEventListener('change', function (e) { if (e.target.name === 'theme') { S.data.theme = e.target.value; S.save(); A.paint(); } });
+  function show(id) { var x = window.Demo.set(id); A.stack.length = 0; A.go(x.to); }
+  acts.show = function (b) {
+    var id = b.getAttribute('data-id');
+    if (!window.Demo.own()) return show(id);
+    A.ask({ title: 'Заменить прогресс примером?', text: 'Пройденные уроки, результаты проверок и экзамена на этом устройстве удалятся. Имя и оформление кофейни останутся.', yes: 'Заменить', no: 'Оставить', danger: true })
+      .then(function (ok) { if (ok) show(id); });
+  };
   acts.reset = function () {
     A.ask({ title: 'Начать демо заново?', text: 'Прогресс, результаты проверок и оформление кофейни на этом устройстве удалятся. Вернуть их не получится.', yes: 'Удалить и начать', no: 'Оставить', danger: true })
       .then(function (ok) { if (ok) { S.reset(); A.stack.length = 0; A.go('/start'); } });

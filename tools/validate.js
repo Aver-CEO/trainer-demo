@@ -70,10 +70,10 @@ D.list.forEach(function (d) {
 
 /* уроки и программа */
 function ofTopic(t) { return V.questions.filter(function (q) { return q.topic === t; }).map(function (q) { return q.id; }); }
-function quiz(list, w) { uniq(list, w); list.forEach(function (q) { need(Q[q], w + ': нет вопроса ' + q); used[q] = 1; }); need(list.length >= C.rules.lessonQuestions, w + ': меньше ' + C.rules.lessonQuestions + ' вопросов'); }
+function quiz(list, w, id) { uniq(list, w); list.forEach(function (q) { need(Q[q], w + ': нет вопроса ' + q); need(!used[q], w + ': вопрос ' + q + ' уже есть в проверке «' + used[q] + '»'); used[q] = id; need(Q[q] && Q[q].ref.split(':')[1] === id, w + ': ответ на ' + q + ' лежит в другом уроке'); }); need(list.length >= C.rules.lessonQuestions, w + ': меньше ' + C.rules.lessonQuestions + ' вопросов'); }
 var seen = {}, used = {}, steps = 0;
-V.lessons.forEach(function (l) { need(l.screens.length >= 4 && l.screens.length <= 6, 'Урок ' + l.id + ': экранов ' + l.screens.length); quiz(l.quiz, 'Урок ' + l.id); });
-D.list.forEach(function (d) { quiz(ofTopic(d.topic), 'Напиток ' + d.id); });
+V.lessons.forEach(function (l) { need(l.screens.length >= 4 && l.screens.length <= 6, 'Урок ' + l.id + ': экранов ' + l.screens.length); quiz(l.quiz, 'Урок ' + l.id, l.id); });
+D.list.forEach(function (d) { quiz(ofTopic(d.topic), 'Напиток ' + d.id, d.id); });
 V.questions.forEach(function (q) {
   need(used[q.id], 'Вопрос ' + q.id + ' не входит ни в один урок');
   if (q.type === 'order' && q.ref.indexOf('lesson') === 0) { var p = q.ref.split(':'), s = L[p[1]] && L[p[1]].screens[p[2] - 1]; need(s && s.order && s.order.join() === q.items.join(), 'Вопрос ' + q.id + ': порядок не совпадает с уроком'); }

@@ -121,7 +121,8 @@
     var p = me(), s = L.steps.filter(function (x) { return x.id === id; })[0], t, bad, nx, h;
     if (!s || !(L.lessons[id] || L.drinks[id]) || !L.open(p, s)) { A.go('/learn', true); return false; }
     if (p.exam.run) return window.Parts.closedForExam();
-    if (!valid(L.test(p, id))) { L.startLesson(p, id); S.save(); }
+    t = L.test(p, id); // начатая проверка со старым набором вопросов собирается заново
+    if (!valid(t) || (!t.finished && t.ids.some(function (q) { return L.lessonQuestions(id).indexOf(q) < 0; }))) { L.startLesson(p, id); S.save(); }
     t = L.test(p, id);
     if (!t.finished) return runTest(t, s.title, '/lesson/' + id + '/1');
     bad = t.ids.filter(function (q) { return !t.answers[q].ok; }); nx = L.next(p);

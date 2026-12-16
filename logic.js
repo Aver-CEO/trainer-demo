@@ -27,19 +27,22 @@
   function examPassed(p) { return attempts(p).some(function (a) { return a.percent >= C.exam.pass; }); }
   function done(p, s) {
     if (s.type === 'practice') return !!p.practice[s.id] && p.practice[s.id].status === 'passed';
-    if (s.type === 'review') return !!p.review;
+    if (s.type === 'review') return !!p.review || examPassed(p); // экзамен сдан - программа пройдена целиком
     if (s.type === 'exam') return examPassed(p);
     return !!(p.lessons[s.id] && p.lessons[s.id].done);
   }
   function inDay(n) { return steps.filter(function (s) { return s.day === n; }); }
+  // отправленная наставнику практика не держит следующий день; возврат на повтор его не закрывает
+  function moves(p, s) { return done(p, s) || (s.type === 'practice' && !!p.practice[s.id]); }
+  function waiting(p, s) { return s.type === 'practice' && !!p.practice[s.id] && p.practice[s.id].status === 'ready'; }
   function dayDone(p, n) { return inDay(n).every(function (s) { return done(p, s); }); }
-  function dayOpen(p, n) { for (var i = 1; i < n; i++) if (!dayDone(p, i)) return false; return true; }
+  function dayOpen(p, n) { for (var i = 1; i < n; i++) if (!inDay(i).every(function (s) { return moves(p, s); })) return false; return true; }
   function open(p, s) { return done(p, s) || dayOpen(p, s.day); }
   function doneCount(p) { return steps.filter(function (s) { return done(p, s); }).length; }
   function percent(p) { return Math.round(doneCount(p) / steps.length * 100); } // одна формула на всех экранах
-  function next(p) { // первый непройденный шаг; практика, которую уже ждёт наставник, не мешает соседним
+  function next(p) { // первый непройденный шаг; практика, которую уже ждёт наставник, не мешает остальным
     var left = steps.filter(function (s) { return !done(p, s) && open(p, s); });
-    return left.filter(function (s) { return !(s.type === 'practice' && p.practice[s.id] && p.practice[s.id].status === 'ready') && !(s.type === 'exam' && examMissing(p).length); })[0] || left[0] || null;
+    return left.filter(function (s) { return !waiting(p, s) && !(s.type === 'exam' && examMissing(p).length); })[0] || left[0] || null;
   }
   function currentDay(p) { var n = next(p); return n ? n.day : C.days.length; }
   function examMissing(p) { return steps.filter(function (s) { return s.type !== 'exam' && s.type !== 'review' && !done(p, s); }); }
@@ -196,7 +199,7 @@
 
   window.Logic = {
     Q: Q, lessons: lessons, drinks: drinks, practices: practices, steps: steps, days: C.days, course: C,
-    today: today, dayOf: dayOf, done: done, inDay: inDay, dayDone: dayDone, dayOpen: dayOpen, open: open, doneCount: doneCount, percent: percent, next: next, currentDay: currentDay,
+    today: today, dayOf: dayOf, done: done, waiting: waiting, inDay: inDay, dayDone: dayDone, dayOpen: dayOpen, open: open, doneCount: doneCount, percent: percent, next: next, currentDay: currentDay,
     lessonQuestions: lessonQuestions, topicQuestions: topicQuestions, layout: layout, empty: empty, right: right,
     dueToday: dueToday, allMistakes: allMistakes, test: test, startLesson: startLesson, startFix: startFix, startReview: startReview, answer: answer, finish: finish,
     examMissing: examMissing, examPassed: examPassed, examStart: examStart, examSkipped: examSkipped, examFinish: examFinish, weak: weak,

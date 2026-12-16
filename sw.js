@@ -4,8 +4,8 @@
    В сборке список файлов и версию подставляет tools/build.js. */
 var VENUE = new URL(self.location).searchParams.get('venue') || 'demo';
 var BUILD = self.BUILD || {
-  version: '2',
-  files: ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'venue.js', 'storage.js', 'logic.js', 'engine.js', 'player.js', 'app.js', 'screens-learner.js', 'screens-test.js', 'screens-lead.js',
+  version: '3',
+  files: ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'venue.js', 'storage.js', 'logic.js', 'demo.js', 'engine.js', 'player.js', 'app.js', 'screens-learner.js', 'screens-test.js', 'screens-lead.js',
     'fonts/geologica-cyrillic-wght-normal.woff2', 'fonts/geologica-latin-wght-normal.woff2', 'icons/icon.svg', 'icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png']
     .concat(['brand', 'drinks', 'lessons', 'questions', 'course', 'team'].map(function (f) { return 'venues/' + VENUE + '/' + f + '.js'; }))
 };

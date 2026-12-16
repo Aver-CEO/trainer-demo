@@ -57,7 +57,7 @@
       for (n = 0; n < N; n++) bars[n].style.transform = 'scaleX(' + clamp(pos - n, 0, 1) + ')';
       el.play.innerHTML = playing ? ICON.pause : ICON.play; el.play.setAttribute('aria-label', playing ? 'Пауза' : pos >= N ? 'Смотреть сначала' : 'Смотреть');
       el.prev.disabled = pos <= 0;
-      el.next.textContent = end && o.endText ? o.endText : 'Дальше'; el.next.disabled = end && !o.onEnd;
+      el.next.textContent = idle ? 'Смотреть' : end && o.endText ? o.endText : 'Дальше'; el.num.parentNode.style.visibility = idle ? 'hidden' : ''; el.next.disabled = end && !o.onEnd;
       el.next.classList.toggle('amber', !!(end && o.onEnd));
       el.hint.hidden = !parts;
       if (k === shown) return;
@@ -90,9 +90,10 @@
       run();
     }
     function next() {
-      if (parts) { parts = false; el.parts.checked = false; return run(); }
+      if (parts && !idle) { parts = false; el.parts.checked = false; return run(); }
       if (pos >= N) { if (o.onEnd) o.onEnd(); return; }
       if (playing) { var k = Math.floor(pos + 1e-9) + 1; return k >= N ? jump(N, N) : jump(k, whole ? N : k + 1, whole); } // пропустить до следующего шага
+      if (idle) return jump(0, 1);
       if (pos === 0 || pos === Math.round(pos)) { goal = pos + 1; if (pos === 0 && blend >= 1) return jump(0, 1); playing = true; if (calm.matches) { pos = goal; playing = false; } return run(); }
       goal = Math.ceil(pos); playing = true; run();
     }
@@ -102,7 +103,7 @@
       pos = goal = Math.ceil(pos - 1e-9) - 1; blend = calm.matches ? 1 : 0; shown = -1; run();
     }
     function toggle() {
-      if (parts) { parts = false; el.parts.checked = false; return run(); }
+      if (parts && !idle) { parts = false; el.parts.checked = false; return run(); }
       if (pos >= N) return jump(0, 1);
       if (playing) { playing = false; return run(); }
       if (pos === Math.round(pos)) return next();
