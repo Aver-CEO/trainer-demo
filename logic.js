@@ -3,7 +3,7 @@
    для настоящего сотрудника и для примеров из команды. */
 (function () {
   'use strict';
-  var V = window.VENUE, C = V.course, Q = {}, lessons = {}, drinks = {}, practices = {}, steps = [], DAY = 864e5;
+  var V = window.VENUE, C = V.course, Q = Object.create(null), lessons = Object.create(null), drinks = Object.create(null), practices = Object.create(null), steps = [], DAY = 864e5;
   V.questions.forEach(function (q) { Q[q.id] = q; });
   V.lessons.forEach(function (l) { lessons[l.id] = l; });
   V.drinks.list.forEach(function (d) { drinks[d.id] = d; });
@@ -59,12 +59,21 @@
     if ((q.type === 'order' || q.type === 'match') && a.every(function (x, i) { return x === i; })) a.reverse();
     return a;
   }
-  function empty(q, v) {
-    if (v === undefined || v === null) return true;
-    if (q.type === 'many') return !v.length;
-    if (q.type === 'match') return v.length < q.pairs.length || v.some(function (x) { return x === null || x === undefined; });
-    return false;
+  // Черновик может содержать пустые пары и снятые флажки.
+  function validValue(q, v, draft) {
+    var n = base(q).length, i, x;
+    function index(k) { return Number.isInteger(k) && k >= 0 && k < n; }
+    if (q.type !== 'many' && q.type !== 'order' && q.type !== 'match') return index(v);
+    if (!Array.isArray(v) || (q.type === 'many' ? v.length > n : v.length !== n)) return false;
+    if (!v.length && !draft) return false;
+    for (i = 0; i < v.length; i++) {
+      x = v[i];
+      if (draft && q.type === 'match' && x === null) continue;
+      if (!index(x) || v.indexOf(x) !== i) return false;
+    }
+    return true;
   }
+  function empty(q, v) { return !validValue(q, v, false); }
   function right(q, v) {
     if (empty(q, v)) return false;
     if (q.type === 'fix') return v === q.bad;
@@ -107,13 +116,14 @@
   function answer(p, t, v) {
     var id = t.ids[t.i], ok = right(Q[id], v);
     if (t.answers[id]) return t.answers[id].ok;
+    if (t.finished || empty(Q[id], v)) return false;
     t.answers[id] = { v: v, ok: ok }; p.seenAt = Date.now();
     if (t.kind === 'lesson') record(p, id, ok); else if (t.kind === 'review') recordRepeat(p, id, ok); else if (!ok) record(p, id, false); else { (p.stats[id] = p.stats[id] || { r: 0, w: 0 }).r++; }
     return ok;
   }
   function finish(p, t) { // итог, когда отвечен последний вопрос
     var ok = t.ids.filter(function (q) { return t.answers[q] && t.answers[q].ok; }).length, L;
-    if (t.finished) return t;
+    if (t.finished || !t.ids.length || t.ids.some(function (id) { return !t.answers[id]; })) return t;
     t.finished = true; t.right = ok;
     if (t.kind === 'review') { if (t.key === 'all' && ok === t.ids.length) p.review = Date.now(); return t; }
     t.total = t.total || t.ids.length; t.score = (t.fixed || 0) + ok; t.passed = t.score >= C.rules.lessonPass;
@@ -124,6 +134,7 @@
 
   /* ---------- экзамен ---------- */
   function examStart(p) {
+    if (p.exam.run) return p.exam.run;
     var seed = (Math.random() * 1e9) | 0, ids = [], rest = [];
     C.topics.forEach(function (t, i) { var a = shuffle(topicQuestions(t.id), seed + i); ids = ids.concat(a.slice(0, C.exam.perTopic)); rest = rest.concat(a.slice(C.exam.perTopic)); });
     ids = shuffle(ids.concat(shuffle(rest, seed + 99).slice(0, C.exam.questions - ids.length)), seed + 100);
@@ -132,6 +143,8 @@
   }
   function examSkipped(run) { return run.ids.filter(function (id) { return empty(Q[id], run.answers[id]); }); }
   function examFinish(p) {
+    if (!p.exam.run) return null;
+    delete p.tests.exam;
     var run = p.exam.run, wrong = run.ids.filter(function (id) { return !right(Q[id], run.answers[id]); }), a;
     run.ids.forEach(function (id) { record(p, id, wrong.indexOf(id) < 0); });
     a = { at: Math.min(Date.now(), run.end), percent: Math.round((1 - wrong.length / run.ids.length) * 100), wrong: wrong, ids: run.ids, answers: run.answers, seed: run.seed, late: Date.now() >= run.end };
@@ -146,8 +159,15 @@
 
   /* ---------- практика ---------- */
   function practiceReady(p, id) { p.practice[id] = { status: 'ready', at: Date.now() }; p.seenAt = Date.now(); }
+  function validMarks(id, marks) {
+    var x = practices[id];
+    return !!x && Array.isArray(marks) && marks.length === x.checks.length &&
+      x.checks.every(function (_, i) { return typeof marks[i] === 'boolean'; });
+  }
   function practiceCheck(p, id, marks, comment) {
-    p.practice[id] = { status: marks.every(Boolean) ? 'passed' : 'repeat', at: Date.now(), marks: marks, comment: comment };
+    if (!validMarks(id, marks) || !p.practice[id] || p.practice[id].status !== 'ready') return false;
+    p.practice[id] = { status: marks.every(Boolean) ? 'passed' : 'repeat', at: Date.now(), marks: marks.slice(), comment: comment };
+    return true;
   }
 
   /* ---------- команда ---------- */
@@ -200,7 +220,7 @@
   window.Logic = {
     Q: Q, lessons: lessons, drinks: drinks, practices: practices, steps: steps, days: C.days, course: C,
     today: today, dayOf: dayOf, done: done, waiting: waiting, inDay: inDay, dayDone: dayDone, dayOpen: dayOpen, open: open, doneCount: doneCount, percent: percent, next: next, currentDay: currentDay,
-    lessonQuestions: lessonQuestions, topicQuestions: topicQuestions, layout: layout, empty: empty, right: right,
+    lessonQuestions: lessonQuestions, topicQuestions: topicQuestions, layout: layout, validValue: validValue, validMarks: validMarks, empty: empty, right: right,
     dueToday: dueToday, allMistakes: allMistakes, test: test, startLesson: startLesson, startFix: startFix, startReview: startReview, answer: answer, finish: finish,
     examMissing: examMissing, examPassed: examPassed, examStart: examStart, examSkipped: examSkipped, examFinish: examFinish, weak: weak,
     practiceReady: practiceReady, practiceCheck: practiceCheck, team: team, status: status, topicStats: topicStats, plural: plural

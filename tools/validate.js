@@ -94,6 +94,10 @@ C.practices.forEach(function (p) { need(K[p.drink], p.id + ': нет напит�
 C.topics.forEach(function (t) { need(ofTopic(t.id).length >= C.exam.perTopic, 'Тема ' + t.id + ': мало вопросов для экзамена'); });
 need(C.topics.length * C.exam.perTopic <= C.exam.questions, 'Экзамен: тем больше, чем вопросов');
 
+need(Number.isInteger(C.exam.questions) && C.exam.questions <= V.questions.length, 'Недостаточно вопросов для экзамена');
+need(C.exam.pass > 0 && C.exam.pass <= 100 && C.exam.minutes > 0, 'Проверь порог и время экзамена');
+need(Number.isInteger(C.rules.lessonPass) && C.rules.lessonPass > 0 && C.rules.lessonPass <= C.rules.lessonQuestions, 'Недостижимый порог урока');
+
 /* команда */
 V.team.forEach(function (m) {
   (m.done || []).forEach(function (s) { need(seen[s], m.name + ': нет шага ' + s); });

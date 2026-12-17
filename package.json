@@ -3,6 +3,8 @@
   "private": true,
   "description": "Инструменты сборки. Самому приложению они не нужны.",
   "scripts": {
+    "test": "node --test tools/regression.test.js",
+    "browser": "node tools/browser.js",
     "check": "node tools/validate.js"
   },
   "devDependencies": {
