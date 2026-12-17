@@ -4,9 +4,10 @@
    В сборке список файлов и версию подставляет tools/build.js. */
 var VENUE = new URL(self.location).searchParams.get('venue') || 'demo';
 var BUILD = self.BUILD || {
-  version: '3',
+  version: '4',
   files: ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'venue.js', 'storage.js', 'logic.js', 'demo.js', 'engine.js', 'player.js', 'app.js', 'screens-learner.js', 'screens-test.js', 'screens-lead.js',
-    'fonts/geologica-cyrillic-wght-normal.woff2', 'fonts/geologica-latin-wght-normal.woff2', 'icons/icon.svg', 'icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png']
+    'fonts/golos-cyrillic.woff2', 'fonts/golos-latin.woff2', 'fonts/yeseva-cyrillic.woff2', 'fonts/yeseva-latin.woff2', 'icons/icon.svg', 'icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png']
+    .concat(['americano', 'bowl', 'cappuccino', 'glass', 'head', 'ice', 'jug', 'latte', 'matcha', 'whisk'].map(function (f) { return 'art/' + f + '.webp'; }))
     .concat(['brand', 'drinks', 'lessons', 'questions', 'course', 'team'].map(function (f) { return 'venues/' + VENUE + '/' + f + '.js'; }))
 };
 var FOLDER = new URL('./', self.location).pathname, MINE = 'trainer:' + FOLDER + ':', CACHE = MINE + BUILD.version;

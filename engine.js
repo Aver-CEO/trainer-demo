@@ -241,10 +241,12 @@
   // canvas, данные посуды и ракурсов, напиток
   function Engine(canvas, data, drink) {
     var ctx = canvas.getContext('2d');
-    var W = 0, Hh = 0, padTop = 0, dpr = 1, fit = 1, VW = 162, VH = 190;
+    var place = null, W = 0, Hh = 0, padTop = 0, dpr = 1, fit = 1, VW = 162, VH = 190;
     var cache = {}, SZ = drink.sizes, scene = drink.scene, accent = scene.mark, GLASS = data.vessels[drink.vessel].material === 'glass';
     var palName = drink.palette || (drink.model ? 'black' : 'coffee'), pal = PAL[palName];
-    var views = {}; [data.views, drink.views || {}].forEach(function (o) { for (var k in o) views[k] = o[k]; });
+    var views = {}; [data.views, drink.views || {}].forEach(function (o) { for (var k in o) views[k] = copy(o[k]); });
+    // габариты кадра едут вместе с камерой: по ним сцена держит предметы целиком в отведённом месте
+    Object.keys(views).forEach(function (k) { var f = (drink.frames || {})[k] || (drink.frames || {}).serve || [60, 90, 150, 8], v = views[k]; v.fl = f[0]; v.fr = f[1]; v.ft = f[2]; v.fb = f[3]; v.fn = k === 'parts' ? 1 : 0; });
     function brew(m) { return pick(pal.ramp, m); }
 
     function vessel(name, size) {
@@ -384,10 +386,19 @@
        Все сосуды - тела вращения в 3D, камера ортогональная. Поэтому узкий
        эллипс края честно раскрывается в круг, когда камера поднимается. */
     var cam = { s: 1, c: 1, n: 0, ox: 0, oy: 0, pitch: 0 };
+    var plate = -190; // где сейчас блюдце
     function setCam(v, size) {
       var ph = v.pitch * PI / 180;
       cam.s = fit * v.zoom * (bySize(SZ, size, data.viewScale) || 1); cam.c = Math.cos(ph); cam.n = Math.sin(ph); cam.pitch = v.pitch;
       cam.ox = W / 2 - cam.s * v.x; cam.oy = (Hh + padTop) / 2 + cam.s * (v.y * cam.c - v.z * cam.n);
+      if (place && place.right === undefined) { cam.s = place.fit * v.zoom; cam.ox = place.x - cam.s * v.x; cam.oy = place.ground; }
+      else if (place) { // предмет стоит на стойке: { left, right, top, ground, bottom, x, fit, names }
+        var left = place.left + v.fn * place.names, room = place.right - left, k = bySize(SZ, size, data.viewScale) || 1, fb = v.fb;
+        if (plate > -189) fb = lerp(fb, Math.max(fb, 74 * (drink.saucer || 1) * vessel(drink.vessel, size).k * k * cam.n + 3), smooth(-190, -130, plate)); // блюдцу тоже нужно место снизу
+        cam.s = Math.min(place.fit * v.zoom, room / (v.fl + v.fr), (place.ground - place.top) / v.ft, (place.bottom - place.top) / (v.ft + fb)) * k;
+        cam.ox = clamp(place.x, left + v.fl * cam.s, place.right - v.fr * cam.s);
+        cam.oy = Math.min(place.ground, place.bottom - fb / k * cam.s);
+      }
     }
     function vec(x, y, z) { return [cam.s * x, cam.s * (-y * cam.c + z * cam.n)]; }
     function pt(x, y, z) { return [cam.ox + cam.s * x, cam.oy + cam.s * (-y * cam.c + z * cam.n)]; }
@@ -840,12 +851,14 @@
       if (s.saucer.x <= -189) return;
       var V = vessel(drink.vessel, s.size), k = (drink.saucer || 1) * V.k, x = s.saucer.x, b = body(V, x, 0, 0, 0, 0);
       function disc(r, h, st, ln) { ctx.beginPath(); ring(b, r * k, h * k, 1e9); ctx.fillStyle = st; ctx.fill(); if (ln) { ctx.lineWidth = 1; ctx.strokeStyle = ln; ctx.stroke(); } }
+      if (place && x < 0) { ctx.save(); ctx.globalAlpha = smooth(-80, -12, x); }
       shadow(x, 0, 73 * k, 0.36, 5);
       disc(36, 0, '#7F9590'); disc(54, 3.2, '#8FA49F');
       disc(67, 6.4, across(b, 0, 73 * k, GLAZE), 'rgba(52,74,70,.45)');
       disc(66.5, 7.4, across(b, 0, 67 * k, [[0, '#E9EEEA'], [0.3, '#FAFBF7'], [0.8, '#E6ECE8'], [1, '#CBD6D1']]), 'rgba(52,74,70,.25)');
       disc(64, 7, across(b, 0, 64 * k, [[0, '#C3CFCA'], [0.3, '#DFE7E3'], [0.75, '#F3F6F2'], [1, '#F9FAF6']]));
       disc(40, 3.6, across(b, 0, 40 * k, [[0, '#B7C5C0'], [0.5, '#D6DFDB'], [1, '#EAEFEB']]), 'rgba(52,74,70,.1)');
+      if (place && x < 0) ctx.restore();
       if (Math.abs(x) < 60) { ctx.save(); ctx.translate(0, -3.5 * k * cam.s * cam.c); shadow(x, 0, 44 * k, 0.42 * (1 - Math.abs(x) / 60), 7); ctx.restore(); }
     }
 
@@ -1187,8 +1200,8 @@
     }
 
     /* ---------- отметки и подписи ---------- */
-    function font(px, w) { ctx.font = w + ' ' + px + 'px Geologica'; }
-    function textSize() { return clamp(fit * 5.6, 13, 17); }
+    function font(px, w) { ctx.font = w + ' ' + px + 'px "Golos Text"'; }
+    function textSize() { return place ? place.text : clamp(fit * 5.6, 13, 17); }
     function dash(b, y, color, a) {
       var r = b.V.ri(y), p = P(b, -r, y, 0), q = P(b, r, y, 0);
       ctx.save(); ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6; ctx.strokeStyle = color; ctx.stroke(); ctx.restore();
@@ -1215,13 +1228,23 @@
         if (i) dash(b, y0, accent, k);
         a = P(b, -V.ri(ym) + 5, ym, 0); e = P(b, -V.R - 5, ym, 0);
         e[1] = prev = Math.min(e[1], prev - px * 2.5); // подписи снизу вверх не наезжают
-        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.lineWidth = 1.6; ctx.strokeStyle = accent; ctx.stroke();
+        if (place && Math.abs(e[1] - place.edge) < px * 1.5) e[1] = prev = place.edge - px * 1.5;
+        var dim = place && e[1] > place.edge ? place.low : null;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(e[0], e[1]); ctx.lineWidth = 1.6; ctx.strokeStyle = dim || accent; ctx.stroke();
         ctx.beginPath(); ctx.arc(a[0], a[1], 3, 0, TAU); ctx.fillStyle = accent; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = scene.color; ctx.stroke();
-        ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = scene.ink;
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = dim || scene.ink;
         font(px, 500); ctx.fillText(p.name, e[0] - 5, e[1] - px * 0.6);
-        ctx.fillStyle = accent; font(px + 2, 650); ctx.fillText(Math.round(r[p.material]) + ' ' + (p.unit || 'мл'), e[0] - 5, e[1] + px * 0.66);
+        ctx.fillStyle = dim || accent; font(px + 2, 650); ctx.fillText(Math.round(r[p.material]) + ' ' + (p.unit || 'мл'), e[0] - 5, e[1] + px * 0.66);
       });
       ctx.restore();
+    }
+
+    function drawOnly(s, what, V) { // один предмет без напитка: для иллюстраций
+      var b;
+      if (what === 'jug') { b = jugBody(s); shadow(s.jug.x - b.V.lip[0], s.jug.z, b.V.R, 0.4, 7); s.jug.cut = 1; drawJug(s, b); }
+      if (what === 'cup') { shadow(s.cup.x, s.cup.z, V.R * 0.92, 0.36, 7); drawCup(s); }
+      if (what === 'head') drawHead(s);
+      if (what === 'whisk') drawWhisk(s.whisk, s.cup.x, V);
     }
 
     /* ---------- кадр ---------- */
@@ -1229,9 +1252,10 @@
       var v = s.cam, V = vessel(drink.vessel, s.size), jb, cb, p, J = s.jug, back = clamp(-s.cup.z / 52, 0, 1), up, flat;
       opt = opt || {};
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, Hh);
-      setCam(v, s.size);
+      plate = s.saucer.x; setCam(v, s.size);
+      if (opt.only) return drawOnly(s, opt.only, V);
       p = pt(lerp(s.cup.x + 5 * (1 - v.cut), 0, back), 0, s.cup.z * 0.45); // круглый стол
-      ctx.beginPath(); ctx.ellipse(p[0], p[1], v.table * cam.s, v.table * cam.s * cam.n, 0, 0, TAU); ctx.fillStyle = opt.plane || scene.plane; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(p[0], p[1], v.table * cam.s, v.table * cam.s * cam.n, 0, 0, TAU); ctx.fillStyle = opt.plane || scene.plane; if (!opt.bare) ctx.fill();
       if (drink.saucer === false || s.saucer.x < -60) shadow(s.cup.x, s.cup.z, V.R * 0.92, 0.36 * clamp(1 - s.cup.y / 40, 0.3, 1), 7);
       drawSaucer(s);
       cb = drawCup(s);
@@ -1245,12 +1269,12 @@
       drawTools(s, cb);
       drawSteam(s);
       flat = clamp(1 - (v.pitch - 14) / 10, 0, 1);
-      if (s.mark.a > 0.01 && flat > 0 && !opt.parts) { dash(cb, V.level(s.mark.ml), accent, s.mark.a * flat * 0.8); tick(cb, s.mark.ml, Math.round(s.mark.ml) + ' мл', accent, s.mark.a * flat, 0); }
+      if (s.mark.a > 0.01 && flat > 0 && !opt.parts) { dash(cb, V.level(s.mark.ml), accent, s.mark.a * flat * 0.8); tick(cb, s.mark.ml, opt.quiet ? '' : Math.round(s.mark.ml) + ' мл', accent, s.mark.a * flat, 0); }
       if (opt.parts > 0) drawParts(s, cb, opt.parts);
     }
 
-    function resize(w, h, ratio, top) {
-      W = w; Hh = h; padTop = top || 0; dpr = Math.min(2, ratio || 1); fit = Math.min(w / VW, (h - padTop) / VH);
+    function resize(w, h, ratio, top, where) {
+      place = where || null; W = w; Hh = h; padTop = top || 0; dpr = Math.min(2, ratio || 1); fit = Math.min(w / VW, (h - padTop) / VH);
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
     }

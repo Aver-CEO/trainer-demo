@@ -92,7 +92,7 @@ VENUE.drinks = {
     id: 'cappuccino',
     name: 'Капучино', topic: 'cappuccino',
     sizes: [200, 300, 400], size: 300,
-    scene: { color: '#C9793F', plane: '#B4672F', ink: '#1F1A14', mark: '#1F1A14' },
+    scene: { color: '#C9702F', plane: '#7A3517', ink: '#24140C', mark: '#24140C' },
     about: 'Эспрессо и молоко с плотной пеной',
     vessel: 'cup',
     jug: 'jug',
@@ -123,6 +123,8 @@ VENUE.drinks = {
     },
 
     // at: [начало, конец] действия в долях шага
+    // габариты кадра в мм от центра стола: влево, вправо, вверх, вниз
+    frames: { brew: [54, 81, 148, 6], steam: [90, 89, 143, 6], pour: [72, 125, 204, 6], top: [53, 78, 185, 53], serve: [69, 68, 97, 39], parts: [53, 77, 88, 6] },
     steps: [
       {
         title: 'Эспрессо', seconds: 4.8,
@@ -219,7 +221,7 @@ VENUE.drinks = {
     id: 'latte',
     name: 'Латте', topic: 'latte',
     sizes: [300], size: 300,
-    scene: { color: '#E9A94F', plane: '#D8943A', ink: '#1F1A14', mark: '#1F1A14' },
+    scene: { color: '#E3A046', plane: '#7A3517', ink: '#24140C', mark: '#24140C' },
     about: 'Много молока, мало пены, высокий бокал',
     vessel: 'tall', jug: 'jug', art: 'leaf', saucer: 0.8,
     temperature: { start: 5, target: 63, min: 60, max: 65, label: '60-65 °C' },
@@ -238,6 +240,8 @@ VENUE.drinks = {
       parts: { x: -5, y: 66, z: 0, zoom: 0.86, pitch: 13, cut: 0, table: 66 }
     },
     intro: { seconds: 1.3, actions: [{ do: 'view', at: [0, 1], to: 'brew' }, { do: 'empty', at: [0.15, 1] }] },
+    // габариты кадра в мм от центра стола: влево, вправо, вверх, вниз
+    frames: { brew: [38, 81, 194, 4], steam: [76, 89, 143, 6], pour: [57, 121, 252, 4], top: [38, 73, 146, 38], serve: [54, 53, 129, 20], parts: [38, 58, 127, 4] },
     steps: [
       {
         title: 'Эспрессо', seconds: 4.8,
@@ -322,7 +326,7 @@ VENUE.drinks = {
     id: 'americano',
     name: 'Американо', topic: 'americano',
     sizes: [300], size: 300,
-    scene: { color: '#0E3F3D', plane: '#0A302F', ink: '#F0DDBD', mark: '#F6B765' },
+    scene: { color: '#0E4A47', plane: '#7A3517', ink: '#FBE9CB', mark: '#F4A63C' },
     about: 'Горячая вода и эспрессо поверх неё',
     vessel: 'mug', model: 'black', saucer: false,
     parts: [
@@ -336,6 +340,8 @@ VENUE.drinks = {
       parts: { x: -4, y: 48, z: 0, zoom: 0.94, pitch: 13, cut: 0, table: 62 }
     },
     intro: { seconds: 1.3, actions: [{ do: 'view', at: [0, 1], to: 'brew' }, { do: 'empty', at: [0.15, 1] }] },
+    // габариты кадра в мм от центра стола: влево, вправо, вверх, вниз
+    frames: { brew: [42, 136, 174, 4], serve: [39, 66, 99, 19], parts: [39, 66, 99, 4] },
     steps: [
       {
         title: 'Горячая вода', seconds: 4.6,
@@ -395,7 +401,7 @@ VENUE.drinks = {
     id: 'ice',
     name: 'Айс-латте', topic: 'ice',
     sizes: [400], size: 400,
-    scene: { color: '#7B3A2A', plane: '#682E20', ink: '#F0DDBD', mark: '#F6B765' },
+    scene: { color: '#8E3B28', plane: '#7A3517', ink: '#FBE9CB', mark: '#F4A63C' },
     about: 'Лёд, холодное молоко и слой эспрессо',
     vessel: 'tumbler', jug: 'jug', model: 'layers', saucer: false, straw: true,
     parts: [
@@ -412,6 +418,8 @@ VENUE.drinks = {
       parts: { x: -6, y: 66, z: 0, zoom: 0.9, pitch: 13, cut: 0, table: 62 }
     },
     intro: { seconds: 1.3, actions: [{ do: 'view', at: [0, 1], to: 'brew' }, { do: 'empty', at: [0.15, 1] }] },
+    // габариты кадра в мм от центра стола: влево, вправо, вверх, вниз
+    frames: { brew: [39, 38, 121, 4], pour: [55, 120, 243, 4], shot: [55, 73, 200, 4], serve: [39, 38, 151, 9], parts: [39, 38, 152, 4] },
     steps: [
       {
         title: 'Лёд', seconds: 3.6,
@@ -484,7 +492,7 @@ VENUE.drinks = {
     id: 'matcha',
     name: 'Матча-латте', topic: 'matcha',
     sizes: [300], size: 300,
-    scene: { color: '#7F9B4A', plane: '#6C8739', ink: '#1F1A14', mark: '#1F1A14' },
+    scene: { color: '#7F9B4A', plane: '#7A3517', ink: '#24140C', mark: '#24140C' },
     about: 'Зелёная матча с молоком, без эспрессо',
     vessel: 'bowl', jug: 'jug', base: 'water', palette: 'matcha', art: 'tulip', saucer: false,
     temperature: { start: 5, target: 63, min: 60, max: 65, label: '60-65 °C' },
@@ -503,6 +511,8 @@ VENUE.drinks = {
       parts: { x: -16, y: 32, z: 0, zoom: 0.84, pitch: 13, cut: 0, table: 68 }
     },
     intro: { seconds: 1.3, actions: [{ do: 'view', at: [0, 1], to: 'brew' }, { do: 'empty', at: [0.15, 1] }] },
+    // габариты кадра в мм от центра стола: влево, вправо, вверх, вниз
+    frames: { brew: [53, 136, 144, 6], steam: [92, 88, 143, 6], pour: [74, 123, 198, 5], top: [53, 74, 151, 53], serve: [53, 52, 82, 16], parts: [54, 53, 73, 6] },
     steps: [
       {
         title: 'Матча и вода', seconds: 5.4,
