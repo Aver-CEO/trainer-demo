@@ -104,8 +104,8 @@
   function pages(n, all) { var h = '', i; for (i = 1; i <= all; i++) h += '<i class="' + (i < n ? 'on' : i === n ? 'now' : '') + '"></i>'; return '<div class="pages" aria-hidden="true">' + h + '</div>'; }
   function lessonView(id, n, preview) {
     var d = L.drinks[id], l = L.lessons[id], total, base = preview ? '/materials/lesson/' + id + '/' : '/lesson/' + id + '/', out = preview ? '/materials' : '/learn', s, quiz;
-    if (!d && !l) { A.go('/learn', true); return false; }
-    n = Math.max(1, Math.min(+n || 1, stages(id))); total = stages(id);
+    if (!d && !l) { A.go(out, true); return false; }
+    n = Math.max(1, Math.min(Math.floor(+n) || 1, stages(id))); total = stages(id);
     if (!preview) mark(id, n);
     quiz = preview ? '<a class="btn big main" href="#/materials/questions/' + (d || l).topic + '">Вопросы урока</a>' : '<button type="button" class="btn big main" data-act="startquiz" data-id="' + id + '">Проверить себя</button>';
     if (d && n === 1) return { title: d.name, scene: d.scene.color, html: '<div class="player" id="pl"></div>', after: function () { mountPlayer(id, { endText: 'К техкарте', onEnd: function () { A.go(base + 2); }, back: A.backTo(out, preview ? 'К материалам' : 'Выйти'), links: '<a class="link" href="#' + base + '2">К техкарте</a>' }); } };
@@ -119,7 +119,7 @@
   A.on('/read/:id/:n', 'learner', function (id, n) { // экран урока по ссылке из вопроса
     var l = L.lessons[id]; if (!l) { A.go('/learn', true); return false; }
     if (examNow()) return closedForExam();
-    n = Math.max(1, Math.min(+n || 1, l.screens.length));
+    n = Math.max(1, Math.min(Math.floor(+n) || 1, l.screens.length));
     return { title: l.title, scene: WARM, html: A.split({ cls: 'read', kick: A.kick('Экран урока'), title: l.screens[n - 1].title, pic: pic(id, n), html: body(l.screens[n - 1]) + '<div class="cta"><button type="button" class="btn big main" data-back="/learn">' + backLabel() + '</button></div>' }) };
   });
   function backLabel() { var b = A.before(); return b.indexOf('/quiz') === 0 || b.indexOf('/review') === 0 ? 'К вопросу' : b.indexOf('/exam/result') === 0 ? 'К разбору' : b.indexOf('/practice') === 0 ? 'К практике' : 'Назад'; }
@@ -168,14 +168,14 @@
   acts.clear = function () { var f = document.getElementById('find'); f.value = ''; f.dispatchEvent(new Event('input')); f.focus(); };
   function drinkView(id, tab, step, preview) {
     var d = L.drinks[id], base = (preview ? '/materials/drink/' : '/drink/') + id, parent = preview ? '/materials' : '/drinks', how, back, label;
-    if (!d) { A.go(parent, true); return false; }
+    if (!d || (tab !== 'card' && tab !== 'how')) { A.go(parent, true); return false; }
     if (!preview && examNow()) return closedForExam();
     how = tab === 'how'; label = backLabel(); if (label === 'Назад') label = preview ? 'К материалам' : 'Все напитки';
     back = A.backTo(parent, label);
     return { title: d.name, scene: d.scene.color, html: how ? '<div class="player" id="pl"></div>' :
       A.split({ cls: 'card', kick: '<div class="kick">' + (preview ? '<p>Так видит сотрудник</p>' : '') + back + '</div>', title: d.name, pic: [d.id], html: techCard(d, '<div class="cta"><a class="btn big main" href="#' + base + '/how" data-tab>Смотреть, как готовить</a></div>') }),
       after: function (m) {
-        if (how) mountPlayer(id, { step: step ? Math.max(1, Math.min(+step, d.steps.length)) : 0, back: back, links: '<a class="link" href="#' + base + '/card" data-tab>Техкарта</a>' });
+        if (how) mountPlayer(id, { step: step ? Math.max(1, Math.min(Math.floor(+step) || 1, d.steps.length)) : 0, back: back, links: '<a class="link" href="#' + base + '/card" data-tab>Техкарта</a>' });
         m.querySelectorAll('[data-tab]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); A.go(a.getAttribute('href').slice(1), true); }); }); // вкладки не копятся в истории
       } };
   }

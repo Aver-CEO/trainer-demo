@@ -250,6 +250,7 @@ body.dark { background: var(--brand); color: var(--on-brand); --ink: var(--on-br
 .tiles .opt, .shown.tiles li { min-height: 104px; }
 .tiles .opt > span, .shown.tiles li { padding: 12px 14px; }
 .tiles .opt > span, .shown.tiles .grow { font: 400 28px/1.15 var(--head); overflow-wrap: break-word; }
+@media (max-width: 420px) { .tiles .opt > span, .shown.tiles .grow { font-size: clamp(18px, 6vw, 25px); } }
 .opt:has(input:checked) { background: var(--on-brand); color: var(--brand); }
 .opt:has(input:focus-visible) { outline: 3px solid var(--nav-on); outline-offset: 3px; }
 .shown .grow { display: block; }

@@ -83,8 +83,8 @@
   function reveal(q, v, seed) { // что выбрано и как верно: словом и цветом
     var ids = L.layout(q, seed), none = L.empty(q, v);
     function line(text, kind, word) { return '<li class="' + kind + '"><span class="grow">' + text + '</span>' + (word ? '<b>' + word + '</b>' : '') + '</li>'; }
-    if (q.type === 'order') return '<ol class="shown">' + (none ? q.items.map(function (x, i) { return i; }) : v).map(function (i, n) {
-      return line('<span class="num">' + (n + 1) + '</span> ' + esc(q.items[i]), i === n ? 'ok' : 'bad', i === n ? 'верно' : 'должно быть ' + (i + 1));
+    if (q.type === 'order') return (none ? '<p>Нет ответа. Верный порядок:</p>' : '') + '<ol class="shown">' + (none ? q.items.map(function (x, i) { return i; }) : v).map(function (i, n) {
+      return line('<span class="num">' + (n + 1) + '</span> ' + esc(q.items[i]), i === n ? 'ok' : 'bad', none ? '' : i === n ? 'верно' : 'должно быть ' + (i + 1));
     }).join('') + '</ol>';
     if (q.type === 'match') return '<ul class="shown">' + q.pairs.map(function (p, i) {
       var got = v && v[i] !== null && v[i] !== undefined, ok = got && v[i] === i;
@@ -108,7 +108,6 @@
     var id = t.ids[t.i], q = L.Q[id], a = t.answers[id], c, h;
     h = A.kick((title.length > 14 ? 'Вопрос ' : title + ', вопрос ') + (t.i + 1) + ' из ' + t.ids.length, parent, 'Выйти');
     if (a) return { title: title, scene: 'brand', dark: true, html: ask(h, q, t.i, t.ids.length, reveal(q, a.v, t.seed) + feedback(q, a.ok) + '<div class="cta"><button type="button" class="btn big main" id="next" data-act="nextq" data-key="' + t.key + '">' + (t.i + 1 < t.ids.length ? 'Дальше' : 'Посмотреть итог') + '</button></div>') };
-    if (q.type === 'order' && !t.draft) t.draft = L.layout(q, t.seed);
     c = control(q, t.seed, t.draft, function (v) { t.draft = v; S.save(); document.getElementById('answer').disabled = L.empty(q, v); });
     return { title: title, scene: 'brand', dark: true, html: ask(h, q, t.i, t.ids.length, (HINT[q.type] ? '<p class="hint">' + HINT[q.type] + '</p>' : '') + c.html + '<div class="cta"><button type="button" class="btn big main" id="answer" data-act="answer" data-key="' + t.key + '"' + (L.empty(q, t.draft) ? ' disabled' : '') + '>Ответить</button></div>'), after: c.after };
   }
@@ -146,29 +145,40 @@
     return { title: s.title, scene: colorOf(id), html: A.split({ kick: A.kick(s.title), title: t.passed ? 'Урок пройден' : 'Пока не хватает', pic: picOf(id), html: h }) };
   });
 
-  A.on('/review/:key?', 'learner', function (key) {
+  A.on('/review/:key?', 'learner', review);
+  A.on('/review/exam/:attempt', 'learner', function (n) { return review('exam', n); });
+  function review(key, attempt) {
     var p = me(), all = key === 'all', ex = key === 'exam', title = all || ex ? 'Повторение ошибок' : 'Повторение на сегодня', t, ids, last, bad, h;
+    if (key && !all && !ex && key !== 'today') { A.go('/learn', true); return false; }
     key = all || ex ? key : 'today';
     if (p.exam.run) return window.Parts.closedForExam();
     if (all && !L.dayOpen(p, L.steps.filter(function (s) { return s.type === 'review'; })[0].day)) { A.go('/learn', true); return false; }
-    t = L.test(p, key); last = p.exam.attempts[p.exam.attempts.length - 1];
+    t = L.test(p, key);
+    if (ex) {
+      attempt = attempt === undefined ? p.exam.attempts.length : Number(attempt);
+      last = p.exam.attempts[attempt - 1];
+      if (!last) { A.go('/exam', true); return false; }
+      if (t && (t.attempt || p.exam.attempts.length) !== attempt) t = null;
+    }
     if (!valid(t)) {
       ids = all ? L.allMistakes(p) : ex ? (last ? last.wrong : []) : L.dueToday(p);
       if (!ids.length) {
         if (all && !p.review) { p.review = Date.now(); S.save(); }
         return { title: title, scene: WARM, html: A.split({ kick: A.kick(title), title: 'Повторять нечего', pic: ['latte'], html: '<p class="lead">' + (all ? 'Все ошибки разобраны, шаг пройден.' : 'Вопрос с ошибкой возвращается на следующий день, потом через 3 и 7 дней.') + '</p><div class="cta"><a class="btn big main" href="#/' + (all ? 'exam' : 'learn') + '">' + (all ? 'К экзамену' : 'К программе') + '</a></div>' }) };
       }
-      t = L.startReview(p, key, ids); S.save();
+      t = L.startReview(p, key, ids);
+      if (ex) t.attempt = attempt;
+      S.save();
     }
     if (!t.finished) return runTest(t, title, '/learn');
     bad = t.ids.filter(function (q) { return !t.answers[q].ok; });
     delete p.tests[key]; S.save(); // итог показываем один раз
     h = '<p class="score"><b>' + t.right + '</b> верно из ' + t.ids.length + '</p><p class="lead">' +
       (bad.length ? 'Эти вопросы вернутся завтра.' : key === 'today' ? 'Вопрос уходит из списка после трёх верных ответов в свой день.' : ex ? 'Чтобы сдать, пройди экзамен целиком ещё раз.' : 'Шаг пройден. Впереди экзамен.') + '</p>' +
-      '<div class="cta pair">' + (bad.length && key !== 'today' ? '<button type="button" class="btn big main" data-act="rereview" data-key="' + key + '" data-ids="' + bad.join(',') + '">Повторить ошибки</button>' : key !== 'today' ? '<a class="btn big main" href="#/exam">К экзамену</a>' : '') + '<a class="btn big' + (key === 'today' ? ' main' : '') + '" href="#/learn">К программе</a></div>' + (bad.length ? '<section><h2>Где ошибка</h2>' + wrongList(bad) + '</section>' : '');
+      '<div class="cta pair">' + (bad.length && key !== 'today' ? '<button type="button" class="btn big main" data-act="rereview" data-attempt="' + (attempt || 0) + '" data-key="' + key + '" data-ids="' + bad.join(',') + '">Повторить ошибки</button>' : key !== 'today' ? '<a class="btn big main" href="#/exam">К экзамену</a>' : '') + '<a class="btn big' + (key === 'today' ? ' main' : '') + '" href="#/learn">К программе</a></div>' + (bad.length ? '<section><h2>Где ошибка</h2>' + wrongList(bad) + '</section>' : '');
     return { title: title, scene: WARM, html: A.split({ kick: A.kick(title), title: bad.length ? 'Осталось разобрать' : 'Всё верно', pic: ['latte', 'cappuccino'], html: h }) };
-  });
-  acts.rereview = function (b) { L.startReview(me(), b.getAttribute('data-key'), b.getAttribute('data-ids').split(',')); S.save(); A.render(); };
+  }
+  acts.rereview = function (b) { var t = L.startReview(me(), b.getAttribute('data-key'), b.getAttribute('data-ids').split(',')); if (t.key === 'exam') t.attempt = +b.dataset.attempt; S.save(); A.render(); };
 
   /* ---------- экзамен ---------- */
   function over() { // время вышло прямо на экране
@@ -216,7 +226,7 @@
     var p = me(), r = p.exam.run, q, c, h, last;
     if (!r) { A.go('/exam', true); return false; }
     q = L.Q[r.ids[r.i]]; last = r.i === r.ids.length - 1;
-    c = control(q, r.seed, r.answers[q.id], function (v) { r.answers[q.id] = v; p.seenAt = Date.now(); S.save(); state(); });
+    c = control(q, r.seed, r.answers[q.id], function (v) { if (over()) return A.go('/exam', true); r.answers[q.id] = v; p.seenAt = Date.now(); S.save(); state(); });
     function state() {
       var e = L.empty(q, r.answers[q.id]), n = document.getElementById('go'), b = document.querySelector('.map [data-i="' + r.i + '"]');
       if (n && !last) n.textContent = e ? 'Пропустить' : 'Дальше';
@@ -235,7 +245,7 @@
   acts.exend = function () {
     var r = me().exam.run, skip = L.examSkipped(r);
     A.ask({ title: skip.length ? 'Без ответа: ' + L.plural(skip.length, 'вопрос', 'вопроса', 'вопросов') : 'Сдать работу?', text: skip.length ? 'Пропущенные вопросы засчитаются как ошибки.' : 'Ответы больше нельзя будет поменять.', yes: 'Сдать', no: skip.length ? 'К пропущенным' : 'Вернуться' }).then(function (ok) {
-      if (!me().exam.run) return;
+      if (me().exam.run !== r) return;
       if (ok) { L.examFinish(me()); S.save(); return A.go('/exam/result/' + me().exam.attempts.length, true); }
       if (skip.length && ok === false) { me().exam.run.i = r.ids.indexOf(skip[0]); S.save(); A.render(); }
     });
@@ -244,7 +254,7 @@
     var p = me(), a = p.exam.attempts[n - 1], h;
     if (!a || p.exam.run) { A.go('/exam', true); return false; }
     h = '<p class="score"><b>' + a.percent + '%</b> верно ' + (a.ids.length - a.wrong.length) + ' из ' + a.ids.length + '</p><p class="lead">' + (a.late ? 'Время вышло, работа сдалась сама. ' : '') + (a.passed ? 'Руководитель видит результат у себя.' : 'Нужно ' + L.course.exam.pass + '%. Повтори ошибки и попробуй ещё раз.') + '</p>';
-    if (a.wrong.length) h += '<div class="cta"><a class="btn big main" href="#/review/exam">Повторить ошибки</a></div><section><h2>Слабые темы</h2><ul class="lines">' + L.weak(a.wrong).map(function (t) { return '<li><span class="line"><span class="grow"><b>' + esc(t.title) + '</b></span><span class="state">' + L.plural(t.n, 'ошибка', 'ошибки', 'ошибок') + '</span></span></li>'; }).join('') + '</ul></section><section><h2>Разбор ошибок</h2>' +
+    if (a.wrong.length) h += '<div class="cta"><a class="btn big main" href="#/review/exam/' + Number(n) + '">Повторить ошибки</a></div><section><h2>Слабые темы</h2><ul class="lines">' + L.weak(a.wrong).map(function (t) { return '<li><span class="line"><span class="grow"><b>' + esc(t.title) + '</b></span><span class="state">' + L.plural(t.n, 'ошибка', 'ошибки', 'ошибок') + '</span></span></li>'; }).join('') + '</ul></section><section><h2>Разбор ошибок</h2>' +
       a.wrong.map(function (id) { var q = L.Q[id]; return '<details class="fold"><summary><span class="grow">' + esc(q.q) + '</span></summary><div class="in">' + reveal(q, a.answers[id], a.seed) + '<p>' + esc(q.why) + '</p><a class="link" href="#' + A.refHref(q.ref) + '">Посмотреть этот шаг</a></div></details>'; }).join('') + '</section>';
     else h += '<div class="cta"><a class="btn big main" href="#/learn">К программе</a></div>';
     return { title: 'Итог экзамена', scene: TEAL, html: A.split({ kick: A.kick('Итог экзамена', '/exam', 'К экзамену'), title: a.passed ? 'Экзамен сдан' : 'Экзамен не сдан', pic: ['cappuccino'], html: h }) };

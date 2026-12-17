@@ -42,7 +42,7 @@
   }
 
   /* ---------- адреса ---------- */
-  function on(pattern, role, view) { routes.push({ re: new RegExp('^' + pattern.replace(/:(\w+)\?/g, '?([^/]*)').replace(/:(\w+)/g, '([^/]+)') + '/?$'), role: role, view: view }); }
+  function on(pattern, role, view) { routes.push({ re: new RegExp('^' + pattern.replace(/\/:(\w+)\?/g, '(?:/([^/]+))?').replace(/:(\w+)/g, '([^/]+)') + '/?$'), role: role, view: view }); }
   function here() { return location.hash.replace(/^#/, '') || '/'; }
   function go(to, replace) { if (here() === to) return render(); if (replace) location.replace('#' + to); else location.hash = to; }
   function back(parent) { // на шаг назад, если пришли из приложения, иначе к родителю
@@ -62,7 +62,7 @@
     if (!items) return;
     wait = S.data.role === 'lead' ? L.team().reduce(function (n, m) { return n + Object.keys(m.p.practice).filter(function (k) { return m.p.practice[k].status === 'ready'; }).length; }, 0) : 0;
     var name = brand().name;
-    nav.innerHTML = '<a class="nav-brand' + (name.length > 18 ? ' long' : '') + '" href="#' + homeOf(S.data.role) + '">' + (brand().logo ? logo() : '') + '<span>' + esc(name) + '</span></a>' + items.map(function (i) {
+    nav.innerHTML = '<a class="nav-brand' + (name.length > 18 ? ' long' : '') + '" href="#' + homeOf(S.data.role) + '">' + ((brand().logo || V.brand.customLogo) ? logo() : '') + '<span>' + esc(name) + '</span></a>' + items.map(function (i) {
       var n = i[0] === 'team' && wait && cur !== 'team' ? '<em>' + wait + '<span class="sr"> ждут проверки</span></em>' : '';
       return '<a class="nav-item" href="#/' + i[0] + '"' + (cur === i[0] ? ' aria-current="page"' : '') + '><span>' + i[1] + '</span>' + n + '</a>';
     }).join('') + '<p class="nav-note">' + (S.data.role === 'lead' ? L.plural(L.team().length, 'сотрудник', 'сотрудника', 'сотрудников') : L.doneCount(S.data.me) + ' из ' + L.steps.length + ' шагов') + '</p>';
@@ -74,6 +74,7 @@
     if (!role && path !== '/start') return go('/start', true);
     r = S.data.me.exam.run; // время экзамена могло выйти, пока приложение было закрыто
     if (r && Date.now() >= r.end) { L.examFinish(S.data.me); S.save(); if (role === 'learner' && path.indexOf('/exam') === 0) return go('/exam/result/' + S.data.me.exam.attempts.length, true); }
+    try { decodeURIComponent(path); } catch (e) { return go(homeOf(role), true); }
     for (i = 0; i < routes.length && !hit; i++) { r = routes[i]; if (r.re.test(path)) hit = { r: r, a: r.re.exec(path).slice(1).map(function (x) { return x ? decodeURIComponent(x) : undefined; }) }; }
     if (!hit || (hit.r.role && hit.r.role !== role)) return go(role ? homeOf(role) : '/start', true);
     route = path; menu();
@@ -109,7 +110,7 @@
   function h1(text, extra) { var n = text.length, w = Math.max.apply(null, text.split(/[\s-]/).map(function (x) { return x.length; })); return '<h1' + (n > 34 || w > 14 ? ' class="longer"' : n > 22 || w > 11 ? ' class="long"' : '') + '>' + esc(text) + (extra || '') + '</h1>'; }
   function backTo(parent, label) { return '<button type="button" class="link" data-back="' + parent + '">' + (label || 'Назад') + '</button>'; }
   function kick(text, parent, label, extra) { return '<div class="kick"><p>' + esc(text) + '</p>' + (extra || '') + (parent ? backTo(parent, label) : '') + '</div>'; }
-  function venue() { return '<p class="venue">' + (brand().logo ? logo() : '') + '<span>' + esc(brand().name) + '</span></p>'; }
+  function venue() { return '<p class="venue">' + ((brand().logo || V.brand.customLogo) ? logo() : '') + '<span>' + esc(brand().name) + '</span></p>'; }
   function top(title, text, o) { // тёмный верх обычной страницы
     o = o || {}; return '<header class="top' + (o.lap ? ' lap' : '') + '">' + (o.kick || venue()) + h1(title, o.extra) + (text ? '<p>' + text + '</p>' : '') + '</header>';
   }
@@ -158,7 +159,7 @@
       if (!location.hash) { try { history.replaceState(null, '', '#' + (S.data.role ? homeOf(S.data.role) : '/start')); } catch (e) { pending = true; location.replace('#/start'); } }
       stack.push(here()); render();
       // установка на телефон: только по https, на file:// service worker не нужен
-      if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?venue=' + encodeURIComponent(V.id)).catch(function () {});
+      if (window.isSecureContext && /^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?venue=' + encodeURIComponent(V.id)).catch(function () {});
     }
   };
 })();

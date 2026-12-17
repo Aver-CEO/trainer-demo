@@ -15,6 +15,8 @@ const flags = process.argv.slice(2).filter(a => a.startsWith('--')), args = proc
 const slug = args[0], name = (args[1] || '').trim(), rest = args.slice(2).filter(Boolean);
 if (!slug || !name) stop('нужны имя папки и название.\nПример: node tools/build.js zerno "Кофейня Зерно" "#5B2333" логотип.png');
 if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) stop('имя папки пишется строчными латинскими буквами, цифрами и дефисом: ' + slug);
+const venue = fs.existsSync(path.join(ROOT, 'venues', slug)) ? slug : 'demo';
+require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'validate.js'), venue], { stdio: 'inherit' });
 let color = null, logoFile = null, site;
 rest.forEach(a => { // цвет можно пропустить и сразу дать логотип
   if (/^#?[0-9a-f]{6}$/i.test(a) && !fs.existsSync(a)) color = '#' + a.replace('#', '').toUpperCase();
@@ -33,6 +35,8 @@ if (name.length > 45) warn('название длиннее 45 знаков, н�
 /* ---------- адрес: случайный, при повторном запуске прежний ---------- */
 let links = { site: '', venues: {} };
 if (fs.existsSync(LINKS)) { try { links = JSON.parse(fs.readFileSync(LINKS, 'utf8')); } catch (e) { stop('links.local.json испорчен. Почини его, иначе адреса заведений потеряются.'); } }
+if (!links || !links.venues || typeof links.venues !== 'object' || Array.isArray(links.venues) ||
+    typeof links.site !== 'string' || (links.site && !/^https:\/\/[a-z0-9.-]+(?::\d+)?(?:\/[\w./-]*)?$/i.test(links.site))) stop('Неверная структура links.local.json');
 if (site !== undefined) links.site = site;
 const old = Object.prototype.hasOwnProperty.call(links.venues, slug) ? links.venues[slug] : null;
 const ABC = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -49,7 +53,7 @@ const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a),
 (async () => {
   let esbuild, chromium;
   try { esbuild = require('esbuild'); chromium = require('playwright-core').chromium; } catch (e) { stop('не установлены инструменты сборки. Выполни один раз: npm install'); }
-  const box = { VENUE: {} }; new Function('VENUE', read('venues/demo/brand.js'))(box.VENUE);
+  const box = { VENUE: {} }; new Function('VENUE', read('venues/' + venue + '/brand.js'))(box.VENUE);
   const main = color || box.VENUE.brand.color, best = Math.max(contrast('#24140C', main), contrast('#FBE9CB', main));
   if (best < 4.5) warn('текст на цвете ' + main + ' плохо читается (контраст ' + best.toFixed(1) + ' при норме 4.5). Приложение само немного сдвинет оттенок.');
 
@@ -76,8 +80,8 @@ const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a),
 
     /* ---------- код: одним файлом, без комментариев ---------- */
     const order = [...read('index.html').matchAll(/<script src="([\w-]+\.js)"/g)].map(m => m[1]).filter(f => f !== 'venue.js');
-    const own = { name, color: main }; if (logo) own.logo = '<img src="logo.png?' + hash(logo) + '" alt="">';
-    const js = min(['window.VENUE = { id: ' + JSON.stringify(folder) + ' };'].concat(['brand', 'drinks', 'lessons', 'questions', 'course', 'team'].map(f => read('venues/demo/' + f + '.js')),
+    const own = { name, color: main, customLogo: !!logo }; if (logo) own.logo = '<img src="logo.png?' + hash(logo) + '" alt="">';
+    const js = min(['window.VENUE = { id: ' + JSON.stringify(folder) + ' };'].concat(['brand', 'drinks', 'lessons', 'questions', 'course', 'team'].map(f => read('venues/' + venue + '/' + f + '.js')),
       ['Object.assign(VENUE.brand, ' + JSON.stringify(own) + ');'], order.map(read)).join('\n;\n'), 'js');
     const css = min(read('styles.css'), 'css'), jsName = 'app.' + hash(js) + '.js', cssName = 'app.' + hash(css) + '.css';
     put(jsName, js); put(cssName, css);
@@ -109,8 +113,8 @@ const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a),
     if (bad.length) throw new Error('ошибки в собранной странице: ' + bad.join('; '));
 
     const man = JSON.parse(read('manifest.webmanifest')); man.name = title; man.short_name = name; man.start_url = './'; put('manifest.webmanifest', JSON.stringify(man));
-    const files = ['./', 'index.html', jsName, cssName, 'manifest.webmanifest', 'fonts/golos-cyrillic.woff2', 'fonts/golos-latin.woff2', 'fonts/yeseva-cyrillic.woff2', 'fonts/yeseva-latin.woff2', 'icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'].concat(art, logo ? ['logo.png'] : []);
-    const all = hash(files.slice(1).map(f => hash(fs.readFileSync(path.join(TMP, f)))).join());
+    const files = ['./', 'index.html', jsName, cssName, 'manifest.webmanifest', 'fonts/golos-cyrillic.woff2', 'fonts/golos-latin.woff2', 'fonts/golos-latin-ext.woff2', 'fonts/yeseva-latin-ext.woff2', 'fonts/yeseva-cyrillic.woff2', 'fonts/yeseva-latin.woff2', 'icons/icon-32.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-mask.png'].concat(art, logo ? ['logo.png'] : []);
+    const all = hash(read('sw.js') + files.slice(1).map(f => hash(fs.readFileSync(path.join(TMP, f)))).join());
     put('sw.js', min('self.BUILD = ' + JSON.stringify({ version: all, files }) + ';\n' + read('sw.js'), 'js'));
   } catch (e) { fs.rmSync(TMP, { recursive: true, force: true }); await browser.close(); stop(e.message); }
   await browser.close();
